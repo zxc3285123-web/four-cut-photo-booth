@@ -113,6 +113,14 @@
   .shot-dots.show{display:flex}
   .shot-dots span{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.8)}
   .shot-dots span.filled{background:var(--accent);border-color:#fff}
+  .timer-bar-wrap{position:absolute;left:0;right:0;bottom:0;height:12px;background:rgba(255,255,255,.25);display:none}
+  .timer-bar-wrap.show{display:block}
+  .timer-bar{height:100%;width:100%;background:var(--accent);transition:width .1s linear}
+  .timer-setting{margin-top:16px}
+  .timer-setting h3{font-size:16px;margin:0 0 8px}
+  .timer-note{margin:8px 2px 0;color:var(--muted);font-size:15px}
+  #btn-cancel{display:none;background:#b3261e;border-color:#b3261e;color:#fff}
+  #btn-cancel.show{display:inline-flex}
 
   .camera-controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
   .btn{
@@ -134,6 +142,7 @@
   /* ---------- strip preview ---------- */
   .strip-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
   .strip-frame{position:relative;width:min(230px,62vw)}
+  .strip-frame.grid{width:min(350px,82vw)}
   .strip-frame canvas{
     width:100%;height:auto;display:block;border-radius:6px;
     box-shadow:0 8px 26px rgba(60,50,30,.22);background:#fff;
@@ -141,7 +150,7 @@
   .slot-buttons{position:absolute;inset:0;display:none}
   .slot-buttons.show{display:block}
   .slot-buttons button{
-    position:absolute;left:6%;width:88%;background:transparent;border:none;border-radius:8px;
+    position:absolute;background:transparent;border:none;border-radius:8px;
     color:transparent;font-size:15px;font-weight:700;
   }
   .slot-buttons button:hover,.slot-buttons button:focus-visible{
@@ -170,6 +179,14 @@
     min-height:48px;font-size:16px;font-weight:700;color:var(--muted);padding:8px 4px;
   }
   .segmented button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(60,50,30,.14)}
+  .font-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px}
+  .font-btn{
+    border:1px solid var(--line);background:#fff;border-radius:14px;min-height:72px;
+    padding:10px 12px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px;
+  }
+  .font-btn .sample{font-size:21px;line-height:1.25;white-space:nowrap;overflow:hidden}
+  .font-btn .font-name{font-size:13px;color:var(--muted);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;font-weight:600}
+  .font-btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
   .switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}
   .switch-row .label{font-size:17px;font-weight:600}
   .switch{
@@ -247,10 +264,25 @@
       width:93mm;height:279mm;
     }
     body[data-print-layout="a4"] #print-area .cut-line{border-left-color:#c4c4c4}
+    /* 2x2: 한 장만 출력 */
+    body[data-shape="grid"] #print-area #print-img-2,
+    body[data-shape="grid"] #print-area .cut-line{display:none}
+    body[data-shape="grid"][data-print-layout="postcard"] #print-area{
+      width:101.6mm;height:152.4mm;
+    }
+    body[data-shape="grid"][data-print-layout="postcard"] #print-area img{
+      width:101.6mm;height:152.4mm;
+    }
+    body[data-shape="grid"][data-print-layout="a4"] #print-area{
+      width:210mm;height:297mm;align-items:center;justify-content:center;
+    }
+    body[data-shape="grid"][data-print-layout="a4"] #print-area img{
+      width:190mm;height:285mm;
+    }
   }
 </style>
 </head>
-<body data-print-layout="postcard">
+<body data-print-layout="postcard" data-shape="strip">
 <div class="app">
   <header>
     <div>
@@ -284,10 +316,22 @@
         <div class="shot-dots" id="shot-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <div class="countdown" id="countdown" aria-hidden="true"></div>
         <div class="flash" id="flash"></div>
+        <div class="timer-bar-wrap" id="timer-bar-wrap" aria-hidden="true"><div class="timer-bar" id="timer-bar"></div></div>
+      </div>
+
+      <div class="timer-setting">
+        <h3>자동 촬영 타이머</h3>
+        <div class="segmented" id="timer-options" role="group" aria-label="자동 촬영 간격 선택">
+          <button type="button" data-timer="3" aria-pressed="false">3초마다</button>
+          <button type="button" data-timer="5" aria-pressed="false">5초마다</button>
+          <button type="button" data-timer="10" aria-pressed="true">10초마다</button>
+        </div>
+        <p class="timer-note" id="timer-note">촬영을 시작하면 10초에 한 장씩, 네 장을 자동으로 찍어요.</p>
       </div>
 
       <div class="camera-controls">
         <button class="btn primary big" id="btn-shoot" type="button">카메라 켜기</button>
+        <button class="btn big" id="btn-cancel" type="button">촬영 중단</button>
         <button class="btn" id="btn-switch" type="button">전·후면 전환</button>
         <button class="btn toggle" id="btn-mirror" type="button" aria-pressed="true">좌우반전</button>
         <button class="btn toggle" id="btn-sound" type="button" aria-pressed="false">촬영 소리</button>
@@ -302,8 +346,13 @@
     <!-- 미리보기 + 꾸미기 + 출력 -->
     <section class="panel" aria-labelledby="strip-title">
       <h2 id="strip-title">내 네컷</h2>
+      <h3>네컷 모양</h3>
+      <div class="segmented" id="shape-options" role="group" aria-label="네컷 모양 선택" style="margin-bottom:14px">
+        <button type="button" data-shape="strip" aria-pressed="true">세로 네컷</button>
+        <button type="button" data-shape="grid" aria-pressed="false">2×2 네컷</button>
+      </div>
       <div class="strip-wrap">
-        <div class="strip-frame">
+        <div class="strip-frame" id="strip-frame">
           <canvas id="strip" width="900" height="2700" aria-label="인생네컷 미리보기"></canvas>
           <div class="slot-buttons" id="slot-buttons"></div>
         </div>
@@ -322,6 +371,8 @@
       <h3>아래 문구</h3>
       <input class="text-input" id="caption" type="text" value="오늘의 우리" maxlength="20"
              placeholder="예: 오늘의 우리" aria-label="네컷 아래에 들어갈 문구">
+      <h3>문구 글꼴</h3>
+      <div class="font-grid" id="font-options" role="group" aria-label="문구 글꼴 선택"></div>
       <div class="switch-row">
         <span class="label" id="date-label">날짜 표시</span>
         <button class="switch" id="btn-date" type="button" aria-pressed="true" aria-labelledby="date-label"></button>
@@ -363,9 +414,25 @@
 <script>
 "use strict";
 /* ================= 상태 ================= */
-const STRIP_W = 900, STRIP_H = 2700;
-const PAD_X = 54, PAD_TOP = 54, PHOTO_W = 792, PHOTO_H = 594, GAP = 30;
 const SHOT_W = 1200, SHOT_H = 900;
+const LAYOUTS = {
+  strip:{ w:900,  h:2700, padX:54, padTop:54, photoW:792, photoH:594, gapX:0,  gapY:30, cols:1,
+          captionSize:47, captionOnlySize:50, dateSize:35, dateOnlySize:38 },
+  grid: { w:1200, h:1800, padX:48, padTop:48, photoW:540, photoH:640, gapX:24, gapY:24, cols:2,
+          captionSize:68, captionOnlySize:72, dateSize:44, dateOnlySize:48 },
+};
+const FONTS = [
+  { id:"gothic",   name:"기본 고딕", weight:700, dateWeight:500,
+    stack:"-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" },
+  { id:"round",    name:"둥근 글씨", weight:700, dateWeight:600,
+    stack:"ui-rounded,'SF Pro Rounded','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" },
+  { id:"myeongjo", name:"명조",     weight:700, dateWeight:500,
+    stack:"'Apple Myungjo','Nanum Myeongjo','Batang','Malgun Gothic',serif" },
+  { id:"hand",     name:"손글씨",   weight:700, dateWeight:600,
+    stack:"'Nanum Pen Script','Nanum Brush Script','Apple SD Gothic Neo','Malgun Gothic',cursive" },
+  { id:"bold",     name:"굵은 제목", weight:900, dateWeight:800,
+    stack:"'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" },
+];
 
 const FRAMES = [
   { id:"white",    name:"흰색",   bg:"#ffffff", text:"#26241f", sub:"#8a8578", slot:"#f1ede2", slotText:"#b7b0a0" },
@@ -386,6 +453,7 @@ const state = {
   stream:null, facing:"user", mirror:true, sound:false,
   shooting:false, shots:[null,null,null,null], versions:[0,0,0,0],
   frame:FRAMES[0], filter:"original", showDate:true,
+  shape:"strip", font:FONTS[0], timerSec:10, shootToken:0,
   printLayout:"postcard", pendingSlot:null, audioCtx:null,
 };
 const filteredCache = new Map();
@@ -412,7 +480,21 @@ function roundedRect(ctx,x,y,w,h,r){
   ctx.arcTo(x,y,x+w,y,r);
   ctx.closePath();
 }
-function slotY(i){ return PAD_TOP + i*(PHOTO_H+GAP); }
+function layout(){ return LAYOUTS[state.shape]; }
+function slotRect(i){
+  const L = layout();
+  const col = i % L.cols, row = Math.floor(i / L.cols);
+  return {
+    x: L.padX + col*(L.photoW+L.gapX),
+    y: L.padTop + row*(L.photoH+L.gapY),
+    w: L.photoW, h: L.photoH,
+  };
+}
+function drawCover(ctx, img, x, y, w, h){
+  const scale = Math.max(w/img.width, h/img.height);
+  const sw = w/scale, sh = h/scale;
+  ctx.drawImage(img, (img.width-sw)/2, (img.height-sh)/2, sw, sh, x, y, w, h);
+}
 
 function adjustPixels(canvas, opts){
   const out = document.createElement("canvas");
@@ -458,45 +540,73 @@ function todayText(){
   return t.getFullYear()+"."+String(t.getMonth()+1).padStart(2,"0")+"."+String(t.getDate()).padStart(2,"0");
 }
 function renderStrip(){
+  const L = layout(), f = state.frame, font = state.font;
+  if(stripCanvas.width !== L.w || stripCanvas.height !== L.h){
+    stripCanvas.width = L.w; stripCanvas.height = L.h;
+  }
   const ctx = stripCanvas.getContext("2d");
-  const f = state.frame;
   ctx.fillStyle = f.bg;
-  ctx.fillRect(0,0,STRIP_W,STRIP_H);
+  ctx.fillRect(0,0,L.w,L.h);
   for(let i=0;i<4;i++){
-    const y = slotY(i);
+    const r = slotRect(i);
     if(state.shots[i]){
-      ctx.drawImage(filteredShot(i), PAD_X, y, PHOTO_W, PHOTO_H);
+      drawCover(ctx, filteredShot(i), r.x, r.y, r.w, r.h);
     }else{
       ctx.fillStyle = f.slot;
-      roundedRect(ctx,PAD_X,y,PHOTO_W,PHOTO_H,18); ctx.fill();
+      roundedRect(ctx,r.x,r.y,r.w,r.h,18); ctx.fill();
       ctx.strokeStyle = f.slotText; ctx.lineWidth = 4; ctx.setLineDash([16,14]);
-      roundedRect(ctx,PAD_X+10,y+10,PHOTO_W-20,PHOTO_H-20,14); ctx.stroke();
+      roundedRect(ctx,r.x+10,r.y+10,r.w-20,r.h-20,14); ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = f.slotText;
-      ctx.font = "800 150px -apple-system,'Apple SD Gothic Neo',sans-serif";
+      ctx.font = "800 "+Math.round(Math.min(r.w,r.h)*0.26)+"px -apple-system,'Apple SD Gothic Neo',sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(String(i+1), STRIP_W/2, y+PHOTO_H/2+6);
+      ctx.fillText(String(i+1), r.x+r.w/2, r.y+r.h/2+6);
     }
   }
   const caption = $("caption").value.trim();
-  const footerTop = PAD_TOP + 4*PHOTO_H + 3*GAP; /* 2520 */
+  const last = slotRect(3);
+  const footerTop = last.y + last.h;
+  const footerH = L.h - footerTop;
+  const centerY = footerTop + footerH/2;
+  const maxTextW = L.w - L.padX*2;
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   if(caption && state.showDate){
     ctx.fillStyle = f.text;
-    ctx.font = "700 47px -apple-system,'Apple SD Gothic Neo',sans-serif";
-    ctx.fillText(caption, STRIP_W/2, footerTop+58, PHOTO_W);
+    ctx.font = font.weight+" "+L.captionSize+"px "+font.stack;
+    ctx.fillText(caption, L.w/2, centerY-L.captionSize*0.62, maxTextW);
     ctx.fillStyle = f.sub;
-    ctx.font = "500 35px -apple-system,'Apple SD Gothic Neo',sans-serif";
-    ctx.fillText(todayText(), STRIP_W/2, footerTop+128);
+    ctx.font = font.dateWeight+" "+L.dateSize+"px "+font.stack;
+    ctx.fillText(todayText(), L.w/2, centerY+L.dateSize*0.95);
   }else if(caption){
     ctx.fillStyle = f.text;
-    ctx.font = "700 50px -apple-system,'Apple SD Gothic Neo',sans-serif";
-    ctx.fillText(caption, STRIP_W/2, footerTop+92, PHOTO_W);
+    ctx.font = font.weight+" "+L.captionOnlySize+"px "+font.stack;
+    ctx.fillText(caption, L.w/2, centerY, maxTextW);
   }else if(state.showDate){
     ctx.fillStyle = f.sub;
-    ctx.font = "500 38px -apple-system,'Apple SD Gothic Neo',sans-serif";
-    ctx.fillText(todayText(), STRIP_W/2, footerTop+92);
+    ctx.font = font.dateWeight+" "+L.dateOnlySize+"px "+font.stack;
+    ctx.fillText(todayText(), L.w/2, centerY);
   }
+}
+function positionSlotButtons(){
+  const L = layout();
+  Array.from($("slot-buttons").children).forEach((btn,i)=>{
+    const r = slotRect(i);
+    btn.style.left = (r.x/L.w*100)+"%";
+    btn.style.top = (r.y/L.h*100)+"%";
+    btn.style.width = (r.w/L.w*100)+"%";
+    btn.style.height = (r.h/L.h*100)+"%";
+  });
+}
+function setShape(shape){
+  state.shape = shape;
+  document.body.dataset.shape = shape;
+  $("strip-frame").classList.toggle("grid", shape==="grid");
+  document.querySelectorAll("#shape-options button").forEach(b=>{
+    b.setAttribute("aria-pressed", String(b.dataset.shape===shape));
+  });
+  renderStrip();
+  positionSlotButtons();
+  setPrintLayout(state.printLayout);
 }
 
 /* ================= 단계·진행 표시 ================= */
@@ -521,7 +631,7 @@ function refreshAfterShots(){
 }
 function updateShootButton(){
   $("btn-shoot").textContent = state.stream
-    ? (isComplete() ? "네 장 다시 찍기" : "촬영 시작")
+    ? (isComplete() ? "네 장 다시 찍기" : "자동 촬영 시작")
     : "카메라 켜기";
 }
 
@@ -556,8 +666,8 @@ async function startCamera(){
   video.style.filter = FILTER_CSS[state.filter];
   try{ await video.play(); }catch(e){/* 자동재생은 muted라 보통 통과 */}
   $("stage-placeholder").style.display = "none";
-  setStatus(state.facing==="user" ? "전면 카메라가 켜졌어요. 준비되면 ‘촬영 시작’을 눌러 주세요."
-                                  : "후면 카메라가 켜졌어요. 준비되면 ‘촬영 시작’을 눌러 주세요.","ok");
+  setStatus(state.facing==="user" ? "전면 카메라가 켜졌어요. 준비되면 ‘자동 촬영 시작’을 눌러 주세요."
+                                  : "후면 카메라가 켜졌어요. 준비되면 ‘자동 촬영 시작’을 눌러 주세요.","ok");
   updateShootButton();
   return true;
 }
@@ -596,21 +706,39 @@ function setShootingUI(on){
   state.shooting = on;
   ["btn-shoot","btn-switch","btn-load","btn-save","btn-share","btn-print","btn-retake-all"]
     .forEach(id=>{ $(id).disabled = on; });
-  document.querySelectorAll("[data-retake]").forEach(b=>{ b.disabled = on; });
+  document.querySelectorAll("[data-retake], #timer-options button, #shape-options button")
+    .forEach(b=>{ b.disabled = on; });
+  $("btn-cancel").classList.toggle("show", on);
   $("progress-badge").classList.toggle("show", on);
   $("shot-dots").classList.toggle("show", on);
+  $("timer-bar-wrap").classList.toggle("show", on);
+  if(!on){ $("countdown").classList.remove("show"); $("timer-bar").style.width = "100%"; }
 }
-async function shootOne(i){
-  $("progress-badge").textContent = (i+1)+" / 4";
-  const cd = $("countdown");
-  for(let n=3;n>=1;n--){
-    cd.textContent = n;
-    cd.classList.add("show");
-    announce((i+1)+"번째 사진, "+n);
-    beep(660, 0.15);
-    await wait(780);
+async function shootOne(i, token){
+  const totalMs = state.timerSec*1000;
+  $("progress-badge").textContent = (i+1)+" / 4 · "+state.timerSec+"초";
+  const cd = $("countdown"), bar = $("timer-bar");
+  cd.classList.add("show");
+  announce((i+1)+"번째 사진, "+state.timerSec+"초 뒤에 찍어요.");
+  let lastShown = null;
+  const started = Date.now();
+  while(true){
+    if(token !== state.shootToken){ cd.classList.remove("show"); return false; }
+    const remainMs = totalMs - (Date.now()-started);
+    if(remainMs <= 0) break;
+    const remainSec = Math.ceil(remainMs/1000);
+    if(remainSec !== lastShown){
+      lastShown = remainSec;
+      cd.textContent = remainSec;
+      $("progress-badge").textContent = (i+1)+" / 4 · "+remainSec+"초";
+      if(remainSec <= 3){ announce((i+1)+"번째 사진, "+remainSec); beep(660, 0.15); }
+    }
+    bar.style.width = (remainMs/totalMs*100)+"%";
+    await wait(Math.min(100, remainMs));
   }
+  if(token !== state.shootToken){ cd.classList.remove("show"); return false; }
   cd.classList.remove("show");
+  bar.style.width = "0%";
   state.shots[i] = captureFromVideo();
   state.versions[i]++;
   const flash = $("flash");
@@ -618,19 +746,26 @@ async function shootOne(i){
   beep(1180, 0.25);
   announce((i+1)+"번째 사진을 찍었어요.");
   refreshAfterShots();
+  return true;
 }
 async function shootAll(){
   if(state.shooting) return;
   if(!state.stream && !(await startCamera())) return;
+  const token = ++state.shootToken;
   setShootingUI(true);
-  setStatus("한 장씩 3초를 세고 찍어요. 포즈를 바꿔 보세요!");
+  setStatus(state.timerSec+"초에 한 장씩 자동으로 찍어요. 포즈를 바꿔 보세요! 중단하려면 ‘촬영 중단’을 눌러 주세요.");
+  let cancelled = false;
   try{
     for(let i=0;i<4;i++){
-      await shootOne(i);
-      if(i<3) await wait(650);
+      if(!(await shootOne(i, token))){ cancelled = true; break; }
     }
-    setStatus("네 장 다 찍었어요! 마음에 안 드는 컷은 아래에서 골라 다시 찍을 수 있어요.","ok");
-    announce("네 장 촬영이 끝났어요.");
+    if(cancelled){
+      setStatus("촬영을 중단했어요. 찍은 사진은 그대로 남아 있어요.","error");
+      announce("촬영을 중단했어요.");
+    }else{
+      setStatus("네 장 다 찍었어요! 마음에 안 드는 컷은 아래에서 골라 다시 찍을 수 있어요.","ok");
+      announce("네 장 촬영이 끝났어요.");
+    }
   }finally{
     setShootingUI(false);
     refreshAfterShots();
@@ -644,10 +779,16 @@ async function retakeOne(i){
     setStatus("카메라가 켜졌어요. "+(i+1)+"번 컷을 다시 찍을게요.");
     await wait(600);
   }
+  const token = ++state.shootToken;
   setShootingUI(true);
+  setStatus(state.timerSec+"초 뒤에 "+(i+1)+"번 컷을 다시 찍어요. 중단하려면 ‘촬영 중단’을 눌러 주세요.");
   try{
-    await shootOne(i);
-    setStatus((i+1)+"번 컷을 새로 찍었어요.","ok");
+    if(await shootOne(i, token)){
+      setStatus((i+1)+"번 컷을 새로 찍었어요.","ok");
+    }else{
+      setStatus("다시 찍기를 중단했어요. 원래 사진이 그대로 남아 있어요.","error");
+      announce("다시 찍기를 중단했어요.");
+    }
   }finally{
     setShootingUI(false);
     refreshAfterShots();
@@ -746,17 +887,32 @@ async function shareImage(){
   }
 }
 const PRINT_GUIDES = {
-  postcard:
-    "<strong>엽서 4×6 용지</strong>에 네컷 두 줄이 나란히 나와요. 가운데 점선을 따라 자르면 두 장이 됩니다."+
+  "strip-postcard":
+    "<strong>엽서 4×6 용지</strong>에 세로 네컷 두 줄이 나란히 나와요. 가운데 점선을 따라 자르면 두 장이 됩니다."+
     "<ul><li>인쇄 창에서 캐논 포토프린터를 골라 주세요.</li>"+
     "<li>용지는 <strong>4×6 / 엽서</strong>, 방향은 <strong>세로</strong>로 맞춰 주세요.</li>"+
     "<li>크기 조절이 보이면 <strong>꽉 차게(여백 없음)</strong>를 골라 주세요.</li>"+
     "<li>프린터가 목록에 없으면 ‘다른 앱으로 공유’로 캐논 앱에 보내 출력해 주세요.</li></ul>",
-  a4:
-    "<strong>A4 용지</strong>에 네컷 두 줄이 크게 나와요. 가운데 점선을 따라 자르면 두 장이 됩니다."+
+  "strip-a4":
+    "<strong>A4 용지</strong>에 세로 네컷 두 줄이 크게 나와요. 가운데 점선을 따라 자르면 두 장이 됩니다."+
     "<ul><li>인쇄 창에서 프린터를 골라 주세요.</li>"+
     "<li>용지는 <strong>A4</strong>, 방향은 <strong>세로</strong>로 맞춰 주세요.</li>"+
     "<li>크기 조절이 보이면 <strong>꽉 차게(여백 없음)</strong>를 골라 주세요.</li></ul>",
+  "grid-postcard":
+    "<strong>엽서 4×6 용지 한 장</strong>에 2×2 네컷 한 개가 꽉 차게 나와요."+
+    "<ul><li>인쇄 창에서 캐논 포토프린터를 골라 주세요.</li>"+
+    "<li>용지는 <strong>4×6 / 엽서</strong>, 방향은 <strong>세로</strong>로 맞춰 주세요.</li>"+
+    "<li>크기 조절이 보이면 <strong>꽉 차게(여백 없음)</strong>를 골라 주세요.</li>"+
+    "<li>프린터가 목록에 없으면 ‘다른 앱으로 공유’로 캐논 앱에 보내 출력해 주세요.</li></ul>",
+  "grid-a4":
+    "<strong>A4 용지 한 장</strong>에 2×2 네컷 한 개가 크게 나와요."+
+    "<ul><li>인쇄 창에서 프린터를 골라 주세요.</li>"+
+    "<li>용지는 <strong>A4</strong>, 방향은 <strong>세로</strong>로 맞춰 주세요.</li>"+
+    "<li>크기 조절이 보이면 <strong>꽉 차게(여백 없음)</strong>를 골라 주세요.</li></ul>",
+};
+const PRINT_LABELS = {
+  strip:{ postcard:"엽서 4×6 (두 줄)", a4:"A4 (두 줄 크게)" },
+  grid: { postcard:"엽서 4×6 (한 장)", a4:"A4 (한 장 크게)" },
 };
 function setPrintLayout(layout){
   state.printLayout = layout;
@@ -764,16 +920,17 @@ function setPrintLayout(layout){
   $("page-style").textContent = layout==="a4"
     ? "@page { size: A4 portrait; margin: 0; }"
     : "@page { size: 4in 6in; margin: 0; }";
-  $("print-guide").innerHTML = PRINT_GUIDES[layout];
+  $("print-guide").innerHTML = PRINT_GUIDES[state.shape+"-"+layout];
   document.querySelectorAll("#print-layouts button").forEach(b=>{
     b.setAttribute("aria-pressed", String(b.dataset.layout===layout));
+    b.textContent = PRINT_LABELS[state.shape][b.dataset.layout];
   });
 }
 async function printStrip(){
   if(!requireComplete()) return;
   renderStrip();
   const src = stripCanvas.toDataURL("image/png");
-  const imgs = [$("print-img-1"), $("print-img-2")];
+  const imgs = state.shape==="grid" ? [$("print-img-1")] : [$("print-img-1"), $("print-img-2")];
   await Promise.all(imgs.map(img=>new Promise(res=>{
     img.onload = res; img.onerror = res; img.src = src;
     if(img.complete && img.naturalWidth) res();
@@ -787,6 +944,22 @@ async function printStrip(){
 $("btn-shoot").addEventListener("click", async ()=>{
   if(!state.stream){ await startCamera(); return; }
   shootAll();
+});
+$("btn-cancel").addEventListener("click", ()=>{
+  state.shootToken++;
+  announce("촬영을 중단합니다.");
+});
+document.querySelectorAll("#timer-options button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    state.timerSec = Number(b.dataset.timer);
+    document.querySelectorAll("#timer-options button").forEach(x=>
+      x.setAttribute("aria-pressed", String(x===b)));
+    $("timer-note").textContent =
+      "촬영을 시작하면 "+state.timerSec+"초에 한 장씩, 네 장을 자동으로 찍어요.";
+  });
+});
+document.querySelectorAll("#shape-options button").forEach(b=>{
+  b.addEventListener("click", ()=>setShape(b.dataset.shape));
 });
 $("btn-switch").addEventListener("click", async ()=>{
   state.facing = state.facing==="user" ? "environment" : "user";
@@ -856,17 +1029,40 @@ FRAMES.forEach((f, idx)=>{
   item.appendChild(btn); item.appendChild(label);
   $("swatches").appendChild(item);
 });
+/* 문구 글꼴 버튼 */
+FONTS.forEach((font, idx)=>{
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "font-btn";
+  btn.setAttribute("aria-pressed", String(idx===0));
+  btn.setAttribute("aria-label", "문구 글꼴 "+font.name);
+  const sample = document.createElement("span");
+  sample.className = "sample";
+  sample.textContent = "오늘의 우리";
+  sample.style.fontFamily = font.stack;
+  sample.style.fontWeight = String(font.weight);
+  const name = document.createElement("span");
+  name.className = "font-name"; name.textContent = font.name;
+  btn.appendChild(sample); btn.appendChild(name);
+  btn.addEventListener("click", ()=>{
+    state.font = font;
+    document.querySelectorAll(".font-btn").forEach(x=>x.setAttribute("aria-pressed","false"));
+    btn.setAttribute("aria-pressed","true");
+    $("caption").style.fontFamily = font.stack;
+    $("caption").style.fontWeight = String(font.weight);
+    renderStrip();
+  });
+  $("font-options").appendChild(btn);
+});
 /* 미리보기 컷을 눌러 다시 찍기 */
 for(let i=0;i<4;i++){
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.style.top = (slotY(i)/STRIP_H*100)+"%";
-  btn.style.height = (PHOTO_H/STRIP_H*100)+"%";
   btn.textContent = (i+1)+"번 다시 찍기";
   btn.setAttribute("aria-label", (i+1)+"번 컷 다시 찍기");
   btn.addEventListener("click", ()=>retakeOne(i));
   $("slot-buttons").appendChild(btn);
 }
+positionSlotButtons();
 
 /* ================= 시작 ================= */
 setPrintLayout("postcard");
