@@ -98,6 +98,16 @@
   input[type="range"]{width:100%;height:44px;accent-color:var(--accent);margin:0}
   .range-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin-top:-4px}
 
+  .toggle-row{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    border:1px solid var(--line);border-radius:14px;background:#fff;padding:14px 16px;
+  }
+  .toggle-text strong{display:block;font-size:17px}
+  .toggle-text span{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+  .toggle-row input[type="checkbox"]{
+    flex:none;width:30px;height:30px;margin:0;accent-color:var(--accent);cursor:pointer;
+  }
+
   .preview{
     margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:16px;
     min-height:168px;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -127,7 +137,7 @@
 <div class="app">
   <header>
     <h1>오늘의 <span class="cut">네컷</span> 관리자</h1>
-    <p class="subtitle">아래 문구와 글꼴, 글씨 크기를 설정합니다.</p>
+    <p class="subtitle">아래 문구와 글꼴, 글씨 크기, 자동 출력을 설정합니다.</p>
   </header>
 
   <section class="panel lock-panel" id="lock-panel" aria-labelledby="lock-title">
@@ -164,6 +174,15 @@
            aria-label="아래 문구 글씨 크기">
     <div class="range-labels" aria-hidden="true"><span>60%</span><span>100%</span><span>160%</span></div>
 
+    <h3>자동 출력</h3>
+    <label class="toggle-row" for="auto-print">
+      <span class="toggle-text">
+        <strong>네 장을 고르면 인쇄 창 자동 열기</strong>
+        <span>켜 두면 네 장 선택이 끝나는 순간 인쇄 창이 열립니다. 끄면 출력 버튼을 눌러야 열립니다.</span>
+      </span>
+      <input id="auto-print" type="checkbox" checked>
+    </label>
+
     <h3>미리보기</h3>
     <div class="preview" aria-label="문구 미리보기">
       <div class="preview-caption" id="preview-caption">오늘의 우리</div>
@@ -191,7 +210,7 @@
 const ADMIN_SETTINGS_KEY = "todayFourCutAdminSettings.v1";
 const ADMIN_SESSION_KEY = "todayFourCutAdminUnlocked.v1";
 const ADMIN_PASSWORD_HASH = "0af84f2b879deae6c0f469146bce5f565ab510edd198b51e146d15ea8a1d9e47";
-const DEFAULT_SETTINGS = { caption:"오늘의 우리", fontId:"gothic", captionSizePercent:100 };
+const DEFAULT_SETTINGS = { caption:"오늘의 우리", fontId:"gothic", captionSizePercent:100, autoPrint:true };
 const FONTS = [
   { id:"gothic",   name:"기본 고딕", weight:700, dateWeight:500,
     stack:"-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" },
@@ -224,6 +243,7 @@ function loadSettings(){
       captionSizePercent: Number.isFinite(percent)
         ? Math.min(160, Math.max(60, Math.round(percent)))
         : DEFAULT_SETTINGS.captionSizePercent,
+      autoPrint: typeof saved.autoPrint === "boolean" ? saved.autoPrint : DEFAULT_SETTINGS.autoPrint,
     };
   }catch(e){
     return {...DEFAULT_SETTINGS};
@@ -257,6 +277,7 @@ function updatePreview(){
 function applySettings(settings){
   $("caption").value = settings.caption;
   $("caption-size").value = String(settings.captionSizePercent);
+  $("auto-print").checked = settings.autoPrint !== false;
   selectedFont = FONTS.find(font => font.id === settings.fontId) || FONTS[0];
   document.querySelectorAll(".font-btn").forEach(btn=>{
     btn.setAttribute("aria-pressed", String(btn.dataset.fontId === selectedFont.id));
@@ -338,15 +359,19 @@ $("caption-size").addEventListener("input", ()=>{
   updatePreview();
   setStatus("settings-status", "");
 });
+$("auto-print").addEventListener("change", ()=>{
+  setStatus("settings-status", "");
+});
 $("btn-save").addEventListener("click", ()=>{
   const settings = {
     caption: $("caption").value.slice(0,20),
     fontId: selectedFont.id,
     captionSizePercent: Number($("caption-size").value),
+    autoPrint: $("auto-print").checked,
   };
   try{
     localStorage.setItem(ADMIN_SETTINGS_KEY, JSON.stringify(settings));
-    setStatus("settings-status", "저장했어요. 웹앱으로 돌아가면 새 문구가 반영됩니다.", "ok");
+    setStatus("settings-status", "저장했어요. 웹앱으로 돌아가면 새 설정이 반영됩니다.", "ok");
   }catch(e){
     setStatus("settings-status", "저장하지 못했어요. 브라우저 저장 공간 설정을 확인해 주세요.", "error");
   }

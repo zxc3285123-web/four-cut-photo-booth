@@ -96,7 +96,7 @@
   .stage-placeholder .hint{color:#b9b4a6;font-size:15px}
   .countdown{
     position:absolute;inset:0;display:none;place-items:center;pointer-events:none;
-    font-size:min(38vw,240px);font-weight:800;color:#fff;line-height:1;
+    font-size:min(18vw,120px);font-weight:800;color:#fff;line-height:1;
     text-shadow:0 6px 40px rgba(0,0,0,.55);
   }
   .countdown.show{display:grid}
@@ -244,46 +244,22 @@
   @media print{
     html,body{background:#fff;padding:0;margin:0}
     .app{display:none !important}
+    /* 한 장에 네컷 한 개만, 용지 높이에 꽉 차게 가운데 배치.
+       좌우 빈 공간은 프레임 색상으로 채웁니다(JS에서 배경색 지정). */
     #print-area{
       display:flex;position:relative;margin:0 auto;background:#fff;
+      align-items:center;justify-content:center;
       -webkit-print-color-adjust:exact;print-color-adjust:exact;
       overflow:hidden;
     }
-    #print-area img{display:block}
-    #print-area .cut-line{
-      position:absolute;top:0;bottom:0;left:50%;
-      border-left:.35mm dashed #a8a8a8;
-    }
-    /* 엽서 4x6인치: 두 줄 나란히, 각 줄 2x6인치 */
+    #print-area img{display:block;height:100%;width:auto}
+    /* 엽서 4x6인치 */
     body[data-print-layout="postcard"] #print-area{
       width:101.6mm;height:152.4mm;
     }
-    body[data-print-layout="postcard"] #print-area img{
-      width:50.8mm;height:152.4mm;
-    }
-    /* A4: 두 줄 크게 */
+    /* A4 */
     body[data-print-layout="a4"] #print-area{
       width:210mm;height:297mm;
-      align-items:center;justify-content:center;gap:8mm;
-    }
-    body[data-print-layout="a4"] #print-area img{
-      width:93mm;height:279mm;
-    }
-    body[data-print-layout="a4"] #print-area .cut-line{border-left-color:#c4c4c4}
-    /* 2x2: 한 장만 출력 */
-    body[data-shape="grid"] #print-area #print-img-2,
-    body[data-shape="grid"] #print-area .cut-line{display:none}
-    body[data-shape="grid"][data-print-layout="postcard"] #print-area{
-      width:101.6mm;height:152.4mm;
-    }
-    body[data-shape="grid"][data-print-layout="postcard"] #print-area img{
-      width:101.6mm;height:152.4mm;
-    }
-    body[data-shape="grid"][data-print-layout="a4"] #print-area{
-      width:210mm;height:297mm;align-items:center;justify-content:center;
-    }
-    body[data-shape="grid"][data-print-layout="a4"] #print-area img{
-      width:190mm;height:285mm;
     }
   }
 </style>
@@ -388,8 +364,8 @@
 
       <h3>출력 크기</h3>
       <div class="segmented" id="print-layouts" role="group" aria-label="출력 용지 선택">
-        <button type="button" data-layout="postcard" aria-pressed="true">엽서 4×6 (두 줄)</button>
-        <button type="button" data-layout="a4" aria-pressed="false">A4 (두 줄 크게)</button>
+        <button type="button" data-layout="postcard" aria-pressed="true">엽서(4×6) 크게</button>
+        <button type="button" data-layout="a4" aria-pressed="false">A4 크게</button>
       </div>
       <div class="print-guide" id="print-guide"></div>
 
@@ -402,7 +378,7 @@
   </main>
 
   <footer>
-    찍은 사진은 서버로 전송되지 않고 이 아이패드 안에서만 처리됩니다. 저장·공유·출력은 직접 누를 때만 이뤄져요.
+    찍은 사진은 서버로 전송되지 않고 이 아이패드 안에서만 처리됩니다. 출력은 인쇄 창에서 프린트 버튼을 눌러야 이뤄져요.
     <br><a class="admin-link" href="admin.html">관리자</a>
   </footer>
 </div>
@@ -410,8 +386,6 @@
 <!-- 인쇄 전용 영역 -->
 <div id="print-area" aria-hidden="true">
   <img id="print-img-1" alt="">
-  <img id="print-img-2" alt="">
-  <div class="cut-line"></div>
 </div>
 
 <script>
@@ -438,7 +412,7 @@ const FONTS = [
 ];
 
 const ADMIN_SETTINGS_KEY = "todayFourCutAdminSettings.v1";
-const DEFAULT_ADMIN_SETTINGS = { caption:"오늘의 우리", fontId:"gothic", captionSizePercent:100 };
+const DEFAULT_ADMIN_SETTINGS = { caption:"오늘의 우리", fontId:"gothic", captionSizePercent:100, autoPrint:true };
 function loadAdminSettings(){
   try{
     const saved = JSON.parse(localStorage.getItem(ADMIN_SETTINGS_KEY) || "null");
@@ -450,6 +424,7 @@ function loadAdminSettings(){
       captionSizePercent: Number.isFinite(percent)
         ? Math.min(160, Math.max(60, Math.round(percent)))
         : DEFAULT_ADMIN_SETTINGS.captionSizePercent,
+      autoPrint: typeof saved.autoPrint === "boolean" ? saved.autoPrint : DEFAULT_ADMIN_SETTINGS.autoPrint,
     };
   }catch(e){
     return {...DEFAULT_ADMIN_SETTINGS};
@@ -479,6 +454,7 @@ const state = {
   shape:"strip", caption:adminSettings.caption,
   font:FONTS.find(font => font.id === adminSettings.fontId) || FONTS[0],
   captionSizePercent:adminSettings.captionSizePercent,
+  autoPrint:adminSettings.autoPrint, autoPrintTimer:null,
   timerSec:8, shootToken:0,
   printLayout:"postcard", audioCtx:null,
 };
@@ -705,13 +681,32 @@ function renderPick(){
   $("pick-note").textContent = state.pool.length < 4
     ? "사진이 "+state.pool.length+"장뿐이라 네 장을 고를 수 없어요. 처음부터 다시 촬영하거나, 사진 4장 이상을 불러와 주세요."
     : isComplete()
-      ? "네 장 다 골랐어요! 오른쪽에서 프레임을 꾸미고 저장·출력해 주세요."
+      ? (state.autoPrint
+        ? "네 장 다 골랐어요! 인쇄 창이 자동으로 열려요. 닫은 뒤에는 꾸미기를 바꾸고 출력 버튼으로 다시 인쇄할 수 있어요."
+        : "네 장 다 골랐어요! 오른쪽에서 프레임을 꾸미고 저장·출력해 주세요.")
       : "사진을 누른 순서대로 네컷에 들어가요. 다시 누르면 선택이 풀리고 번호가 다시 매겨져요.";
   $("btn-clear-selection").disabled = state.shooting || !state.selected.length;
   $("btn-restart").disabled = state.shooting;
 }
+function cancelAutoPrint(){
+  if(state.autoPrintTimer !== null){
+    clearTimeout(state.autoPrintTimer);
+    state.autoPrintTimer = null;
+  }
+}
+function scheduleAutoPrint(){
+  cancelAutoPrint();
+  if(!state.autoPrint || state.shooting || !isComplete()) return;
+  setStatus("네 장을 다 골랐어요. 인쇄 창을 엽니다.","ok");
+  announce("네 장을 다 골랐어요. 인쇄 창을 엽니다.");
+  state.autoPrintTimer = setTimeout(()=>{
+    state.autoPrintTimer = null;
+    if(state.autoPrint && !state.shooting && isComplete()) printStrip();
+  }, 1200);
+}
 function toggleSelection(idx){
   if(state.shooting || state.pool.length < 4) return;
+  const wasComplete = isComplete();
   const at = state.selected.indexOf(idx);
   if(at >= 0){
     state.selected.splice(at, 1);
@@ -723,11 +718,14 @@ function toggleSelection(idx){
   }else{
     state.selected.push(idx);
     announce((idx+1)+"번째 사진을 "+state.selected.length+"번째로 골랐어요.");
-    if(isComplete()) setStatus("네 장 다 골랐어요! 프레임을 꾸미고 저장·출력해 주세요.","ok");
+    if(isComplete() && !state.autoPrint)
+      setStatus("네 장 다 골랐어요! 프레임을 꾸미고 저장·출력해 주세요.","ok");
   }
   refreshUI();
+  if(!wasComplete && isComplete()) scheduleAutoPrint();
 }
 function refreshUI(){
+  if(state.shooting || !isComplete()) cancelAutoPrint();
   renderStrip(); updateDots(); renderPick();
   const ready = !state.shooting && isComplete();
   ["btn-save","btn-share","btn-print"].forEach(id=>{ $(id).disabled = !ready; });
@@ -980,31 +978,27 @@ async function shareImage(){
 }
 const PRINT_GUIDES = {
   "strip-postcard":
-    "<strong>엽서 4×6 용지</strong>에 세로 네컷 두 줄이 나란히 나와요. 가운데 점선을 따라 자르면 두 장이 됩니다."+
-    "<ul><li>인쇄 창에서 캐논 포토프린터를 골라 주세요.</li>"+
-    "<li>용지는 <strong>4×6 / 엽서</strong>, 방향은 <strong>세로</strong>로 맞춰 주세요.</li>"+
-    "<li>크기 조절이 보이면 <strong>꽉 차게(여백 없음)</strong>를 골라 주세요.</li>"+
+    "<strong>엽서 4×6 용지 한 장</strong>에 세로 네컷 한 개가 가운데에 크게 나와요. 좌우 빈 공간은 프레임 색상으로 채워집니다."+
+    "<ul><li>인쇄 창에서 <strong>Canon SELPHY CP1300</strong>을 골라 주세요.</li>"+
+    "<li>용지는 <strong>엽서</strong>, 방향은 <strong>세로</strong>, 크기 조절은 <strong>100%</strong>로 맞춰 주세요.</li>"+
+    "<li>웹 주소·날짜가 함께 나오면 인쇄 옵션에서 <strong>머리글/바닥글</strong>을 꺼 주세요.</li>"+
     "<li>프린터가 목록에 없으면 ‘다른 앱으로 공유’로 캐논 앱에 보내 출력해 주세요.</li></ul>",
   "strip-a4":
-    "<strong>A4 용지</strong>에 세로 네컷 두 줄이 크게 나와요. 가운데 점선을 따라 자르면 두 장이 됩니다."+
+    "<strong>A4 용지 한 장</strong>에 세로 네컷 한 개가 가운데에 크게 나와요. 좌우 빈 공간은 프레임 색상으로 채워집니다."+
     "<ul><li>인쇄 창에서 프린터를 골라 주세요.</li>"+
-    "<li>용지는 <strong>A4</strong>, 방향은 <strong>세로</strong>로 맞춰 주세요.</li>"+
-    "<li>크기 조절이 보이면 <strong>꽉 차게(여백 없음)</strong>를 골라 주세요.</li></ul>",
+    "<li>용지는 <strong>A4</strong>, 방향은 <strong>세로</strong>, 크기 조절은 <strong>100%</strong>로 맞춰 주세요.</li>"+
+    "<li>웹 주소·날짜가 함께 나오면 인쇄 옵션에서 <strong>머리글/바닥글</strong>을 꺼 주세요.</li></ul>",
   "grid-postcard":
     "<strong>엽서 4×6 용지 한 장</strong>에 2×2 네컷 한 개가 꽉 차게 나와요."+
-    "<ul><li>인쇄 창에서 캐논 포토프린터를 골라 주세요.</li>"+
-    "<li>용지는 <strong>4×6 / 엽서</strong>, 방향은 <strong>세로</strong>로 맞춰 주세요.</li>"+
-    "<li>크기 조절이 보이면 <strong>꽉 차게(여백 없음)</strong>를 골라 주세요.</li>"+
+    "<ul><li>인쇄 창에서 <strong>Canon SELPHY CP1300</strong>을 골라 주세요.</li>"+
+    "<li>용지는 <strong>엽서</strong>, 방향은 <strong>세로</strong>, 크기 조절은 <strong>100%</strong>로 맞춰 주세요.</li>"+
+    "<li>웹 주소·날짜가 함께 나오면 인쇄 옵션에서 <strong>머리글/바닥글</strong>을 꺼 주세요.</li>"+
     "<li>프린터가 목록에 없으면 ‘다른 앱으로 공유’로 캐논 앱에 보내 출력해 주세요.</li></ul>",
   "grid-a4":
     "<strong>A4 용지 한 장</strong>에 2×2 네컷 한 개가 크게 나와요."+
     "<ul><li>인쇄 창에서 프린터를 골라 주세요.</li>"+
-    "<li>용지는 <strong>A4</strong>, 방향은 <strong>세로</strong>로 맞춰 주세요.</li>"+
-    "<li>크기 조절이 보이면 <strong>꽉 차게(여백 없음)</strong>를 골라 주세요.</li></ul>",
-};
-const PRINT_LABELS = {
-  strip:{ postcard:"엽서 4×6 (두 줄)", a4:"A4 (두 줄 크게)" },
-  grid: { postcard:"엽서 4×6 (한 장)", a4:"A4 (한 장 크게)" },
+    "<li>용지는 <strong>A4</strong>, 방향은 <strong>세로</strong>, 크기 조절은 <strong>100%</strong>로 맞춰 주세요.</li>"+
+    "<li>웹 주소·날짜가 함께 나오면 인쇄 옵션에서 <strong>머리글/바닥글</strong>을 꺼 주세요.</li></ul>",
 };
 function setPrintLayout(layout){
   state.printLayout = layout;
@@ -1015,18 +1009,19 @@ function setPrintLayout(layout){
   $("print-guide").innerHTML = PRINT_GUIDES[state.shape+"-"+layout];
   document.querySelectorAll("#print-layouts button").forEach(b=>{
     b.setAttribute("aria-pressed", String(b.dataset.layout===layout));
-    b.textContent = PRINT_LABELS[state.shape][b.dataset.layout];
   });
 }
 async function printStrip(){
   if(!requireComplete()) return;
   renderStrip();
   const src = stripCanvas.toDataURL("image/png");
-  const imgs = state.shape==="grid" ? [$("print-img-1")] : [$("print-img-1"), $("print-img-2")];
-  await Promise.all(imgs.map(img=>new Promise(res=>{
+  const img = $("print-img-1");
+  /* 좌우 빈 공간이 어색하지 않게 인쇄 배경을 프레임 색상으로 채움 */
+  $("print-area").style.background = state.frame.bg;
+  await new Promise(res=>{
     img.onload = res; img.onerror = res; img.src = src;
     if(img.complete && img.naturalWidth) res();
-  })));
+  });
   setSteps(3);
   setStatus("인쇄 창이 열리면 프린터와 용지 크기를 확인하고 인쇄해 주세요.","ok");
   window.print();
@@ -1120,6 +1115,8 @@ window.addEventListener("storage", (event)=>{
   state.caption = settings.caption;
   state.font = FONTS.find(font => font.id === settings.fontId) || FONTS[0];
   state.captionSizePercent = settings.captionSizePercent;
+  state.autoPrint = settings.autoPrint;
+  if(!state.autoPrint) cancelAutoPrint();
   renderStrip();
 });
 
