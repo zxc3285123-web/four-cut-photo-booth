@@ -147,18 +147,35 @@
     width:100%;height:auto;display:block;border-radius:6px;
     box-shadow:0 8px 26px rgba(60,50,30,.22);background:#fff;
   }
-  .slot-buttons{position:absolute;inset:0;display:none}
-  .slot-buttons.show{display:block}
-  .slot-buttons button{
-    position:absolute;background:transparent;border:none;border-radius:8px;
-    color:transparent;font-size:15px;font-weight:700;
+  /* ---------- photo picker ---------- */
+  .pick-area{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+  .pick-area[hidden]{display:none}
+  .pick-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .pick-head h3{margin:0;font-size:19px}
+  .pick-count{
+    background:var(--accent-soft);color:var(--accent);border-radius:999px;
+    padding:6px 14px;font-size:16px;font-weight:800;white-space:nowrap;
   }
-  .slot-buttons button:hover,.slot-buttons button:focus-visible{
-    background:rgba(20,20,18,.45);color:#fff;outline:none;
+  .pick-note{margin:8px 2px 12px;color:var(--muted);font-size:15px}
+  .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+  .pick-thumb{
+    position:relative;border:3px solid var(--line);border-radius:14px;padding:0;
+    overflow:hidden;background:#eee;aspect-ratio:4/3;line-height:0;
   }
-  .retake-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-  .retake-row[hidden]{display:none}
-  .retake-row .btn{min-height:48px;padding:8px 14px;font-size:15px}
+  .pick-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .pick-thumb.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .pick-badge{
+    position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;
+    display:none;place-items:center;background:var(--accent);color:#fff;
+    font-size:19px;font-weight:800;line-height:1;border:2px solid #fff;
+  }
+  .pick-thumb.selected .pick-badge{display:grid}
+  .pick-num{
+    position:absolute;left:8px;bottom:8px;background:rgba(20,20,18,.68);color:#fff;
+    border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;line-height:1.3;
+  }
+  .pick-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .pick-actions .btn{flex:1 1 180px}
 
   /* ---------- customize ---------- */
   .swatches{display:flex;gap:10px;flex-wrap:wrap}
@@ -296,9 +313,9 @@
   </header>
 
   <ol class="steps" aria-label="진행 단계">
-    <li id="step-1" class="active"><span class="num">1</span><span class="step-text">네 장 찍기</span><span class="step-text short" hidden>찍기</span></li>
-    <li id="step-2"><span class="num">2</span><span class="step-text">프레임 꾸미기</span><span class="step-text short" hidden>꾸미기</span></li>
-    <li id="step-3"><span class="num">3</span><span class="step-text">저장하고 출력하기</span><span class="step-text short" hidden>출력</span></li>
+    <li id="step-1" class="active"><span class="num">1</span><span class="step-text">일곱 장 찍기</span><span class="step-text short" hidden>찍기</span></li>
+    <li id="step-2"><span class="num">2</span><span class="step-text">네 장 고르기</span><span class="step-text short" hidden>고르기</span></li>
+    <li id="step-3"><span class="num">3</span><span class="step-text">꾸미고 출력하기</span><span class="step-text short" hidden>출력</span></li>
   </ol>
 
   <main>
@@ -312,8 +329,8 @@
           <p id="placeholder-text">아래 <strong>카메라 켜기</strong>를 눌러 주세요.<br>처음 한 번은 카메라 사용을 허용해야 해요.</p>
           <p class="hint">카메라를 쓸 수 없으면 사진 파일을 불러와서 만들 수도 있어요.</p>
         </div>
-        <div class="progress-badge" id="progress-badge">1 / 4</div>
-        <div class="shot-dots" id="shot-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="progress-badge" id="progress-badge">1 / 7</div>
+        <div class="shot-dots" id="shot-dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
         <div class="countdown" id="countdown" aria-hidden="true"></div>
         <div class="flash" id="flash"></div>
         <div class="timer-bar-wrap" id="timer-bar-wrap" aria-hidden="true"><div class="timer-bar" id="timer-bar"></div></div>
@@ -321,12 +338,7 @@
 
       <div class="timer-setting">
         <h3>자동 촬영 타이머</h3>
-        <div class="segmented" id="timer-options" role="group" aria-label="자동 촬영 간격 선택">
-          <button type="button" data-timer="3" aria-pressed="false">3초마다</button>
-          <button type="button" data-timer="5" aria-pressed="false">5초마다</button>
-          <button type="button" data-timer="10" aria-pressed="true">10초마다</button>
-        </div>
-        <p class="timer-note" id="timer-note">촬영을 시작하면 10초에 한 장씩, 네 장을 자동으로 찍어요.</p>
+        <p class="timer-note" id="timer-note">촬영을 시작하면 10초에 한 장씩 총 일곱 장을 자동으로 찍어요. 그중 마음에 드는 네 장을 골라 네컷을 만들어요.</p>
       </div>
 
       <div class="camera-controls">
@@ -337,10 +349,22 @@
         <button class="btn toggle" id="btn-sound" type="button" aria-pressed="false">촬영 소리</button>
         <button class="btn" id="btn-load" type="button">사진 불러오기</button>
         <input class="sr-only" type="file" id="file-input" accept="image/*" multiple>
-        <input class="sr-only" type="file" id="file-input-single" accept="image/*">
       </div>
       <p class="status" id="status" role="status"></p>
       <p class="sr-only" id="live" aria-live="polite"></p>
+
+      <div class="pick-area" id="pick-area" hidden>
+        <div class="pick-head">
+          <h3>마음에 드는 네 장 고르기</h3>
+          <span class="pick-count" id="pick-count">0 / 4장 선택</span>
+        </div>
+        <p class="pick-note" id="pick-note">사진을 누른 순서대로 네컷에 들어가요. 다시 누르면 선택이 풀려요.</p>
+        <div class="pick-grid" id="pick-grid" role="group" aria-label="네컷에 넣을 사진 선택"></div>
+        <div class="pick-actions">
+          <button class="btn" id="btn-clear-selection" type="button">선택 모두 지우기</button>
+          <button class="btn" id="btn-restart" type="button">처음부터 다시 촬영</button>
+        </div>
+      </div>
     </section>
 
     <!-- 미리보기 + 꾸미기 + 출력 -->
@@ -354,14 +378,6 @@
       <div class="strip-wrap">
         <div class="strip-frame" id="strip-frame">
           <canvas id="strip" width="900" height="2700" aria-label="인생네컷 미리보기"></canvas>
-          <div class="slot-buttons" id="slot-buttons"></div>
-        </div>
-        <div class="retake-row" id="retake-row" hidden>
-          <button class="btn" type="button" data-retake="0">1번 다시</button>
-          <button class="btn" type="button" data-retake="1">2번 다시</button>
-          <button class="btn" type="button" data-retake="2">3번 다시</button>
-          <button class="btn" type="button" data-retake="3">4번 다시</button>
-          <button class="btn" type="button" id="btn-retake-all">전부 다시 찍기</button>
         </div>
       </div>
 
@@ -394,9 +410,9 @@
       <div class="print-guide" id="print-guide"></div>
 
       <div class="actions">
-        <button class="btn" id="btn-save" type="button">PNG 저장</button>
-        <button class="btn" id="btn-share" type="button">다른 앱으로 공유</button>
-        <button class="btn print" id="btn-print" type="button">포토프린터로 출력하기</button>
+        <button class="btn" id="btn-save" type="button" disabled>PNG 저장</button>
+        <button class="btn" id="btn-share" type="button" disabled>다른 앱으로 공유</button>
+        <button class="btn print" id="btn-print" type="button" disabled>포토프린터로 출력하기</button>
       </div>
     </section>
   </main>
@@ -451,10 +467,10 @@ const FILTER_CSS = {
 
 const state = {
   stream:null, facing:"user", mirror:true, sound:false,
-  shooting:false, shots:[null,null,null,null], versions:[0,0,0,0],
+  shooting:false, pool:[], selected:[], nextPhotoId:1,
   frame:FRAMES[0], filter:"original", showDate:true,
   shape:"strip", font:FONTS[0], timerSec:10, shootToken:0,
-  printLayout:"postcard", pendingSlot:null, audioCtx:null,
+  printLayout:"postcard", audioCtx:null,
 };
 const filteredCache = new Map();
 
@@ -468,7 +484,11 @@ function setStatus(msg, type){
 }
 function announce(msg){ liveEl.textContent = msg; }
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
-const isComplete = () => state.shots.every(Boolean);
+const isComplete = () => state.selected.length === 4;
+function selectedPhoto(slot){
+  const idx = state.selected[slot];
+  return (idx === undefined || !state.pool[idx]) ? null : state.pool[idx];
+}
 
 /* ================= 네컷 렌더링 ================= */
 function roundedRect(ctx,x,y,w,h,r){
@@ -522,10 +542,12 @@ function adjustPixels(canvas, opts){
   ctx.putImageData(img,0,0);
   return out;
 }
-function filteredShot(i){
-  const raw = state.shots[i];
-  if(!raw || state.filter==="original") return raw;
-  const key = i+":"+state.versions[i]+":"+state.filter;
+function filteredShot(slot){
+  const photo = selectedPhoto(slot);
+  if(!photo) return null;
+  const raw = photo.canvas;
+  if(state.filter==="original") return raw;
+  const key = photo.id+":"+state.filter;
   if(filteredCache.has(key)) return filteredCache.get(key);
   let out;
   if(state.filter==="bright")      out = adjustPixels(raw,{brightness:1.12,contrast:1.05,saturation:1.15});
@@ -549,7 +571,7 @@ function renderStrip(){
   ctx.fillRect(0,0,L.w,L.h);
   for(let i=0;i<4;i++){
     const r = slotRect(i);
-    if(state.shots[i]){
+    if(selectedPhoto(i)){
       drawCover(ctx, filteredShot(i), r.x, r.y, r.w, r.h);
     }else{
       ctx.fillStyle = f.slot;
@@ -587,16 +609,6 @@ function renderStrip(){
     ctx.fillText(todayText(), L.w/2, centerY);
   }
 }
-function positionSlotButtons(){
-  const L = layout();
-  Array.from($("slot-buttons").children).forEach((btn,i)=>{
-    const r = slotRect(i);
-    btn.style.left = (r.x/L.w*100)+"%";
-    btn.style.top = (r.y/L.h*100)+"%";
-    btn.style.width = (r.w/L.w*100)+"%";
-    btn.style.height = (r.h/L.h*100)+"%";
-  });
-}
 function setShape(shape){
   state.shape = shape;
   document.body.dataset.shape = shape;
@@ -605,7 +617,6 @@ function setShape(shape){
     b.setAttribute("aria-pressed", String(b.dataset.shape===shape));
   });
   renderStrip();
-  positionSlotButtons();
   setPrintLayout(state.printLayout);
 }
 
@@ -619,20 +630,88 @@ function setSteps(stage){
 }
 function updateDots(){
   const dots = $("shot-dots").children;
-  for(let i=0;i<4;i++) dots[i].classList.toggle("filled", Boolean(state.shots[i]));
+  for(let i=0;i<dots.length;i++) dots[i].classList.toggle("filled", i < state.pool.length);
 }
-function refreshAfterShots(){
-  renderStrip(); updateDots();
-  const done = isComplete();
-  $("retake-row").hidden = !done;
-  $("slot-buttons").classList.toggle("show", done);
-  if(done) setSteps(2);
+function thumbUrl(photo){
+  const c = document.createElement("canvas");
+  c.width = 400; c.height = 300;
+  c.getContext("2d").drawImage(photo.canvas, 0, 0, 400, 300);
+  return c.toDataURL("image/jpeg", 0.82);
+}
+function renderPick(){
+  const area = $("pick-area"), grid = $("pick-grid");
+  if(!state.pool.length || state.shooting){
+    area.hidden = true;
+    if(!state.pool.length){ grid.innerHTML = ""; grid.dataset.sig = ""; }
+    return;
+  }
+  area.hidden = false;
+  const sig = state.pool.map(ph=>ph.id).join(",");
+  if(grid.dataset.sig !== sig){
+    grid.innerHTML = "";
+    state.pool.forEach((photo, idx)=>{
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "pick-thumb";
+      const img = document.createElement("img");
+      img.src = thumbUrl(photo); img.alt = (idx+1)+"번째 사진";
+      const badge = document.createElement("span");
+      badge.className = "pick-badge"; badge.setAttribute("aria-hidden","true");
+      const num = document.createElement("span");
+      num.className = "pick-num"; num.textContent = (idx+1)+"번";
+      btn.appendChild(img); btn.appendChild(badge); btn.appendChild(num);
+      btn.addEventListener("click", ()=>toggleSelection(idx));
+      grid.appendChild(btn);
+    });
+    grid.dataset.sig = sig;
+  }
+  Array.from(grid.children).forEach((btn, idx)=>{
+    const order = state.selected.indexOf(idx);
+    btn.classList.toggle("selected", order >= 0);
+    btn.setAttribute("aria-pressed", String(order >= 0));
+    btn.setAttribute("aria-label", order >= 0
+      ? (idx+1)+"번째 사진, "+(order+1)+"번째로 선택됨. 누르면 선택 해제"
+      : (idx+1)+"번째 사진 선택하기");
+    btn.querySelector(".pick-badge").textContent = order >= 0 ? String(order+1) : "";
+    btn.disabled = state.shooting || state.pool.length < 4;
+  });
+  $("pick-count").textContent = state.selected.length+" / 4장 선택";
+  $("pick-note").textContent = state.pool.length < 4
+    ? "사진이 "+state.pool.length+"장뿐이라 네 장을 고를 수 없어요. 처음부터 다시 촬영하거나, 사진 4장 이상을 불러와 주세요."
+    : isComplete()
+      ? "네 장 다 골랐어요! 오른쪽에서 프레임과 문구를 꾸미고 저장·출력해 주세요."
+      : "사진을 누른 순서대로 네컷에 들어가요. 다시 누르면 선택이 풀리고 번호가 다시 매겨져요.";
+  $("btn-clear-selection").disabled = state.shooting || !state.selected.length;
+  $("btn-restart").disabled = state.shooting;
+}
+function toggleSelection(idx){
+  if(state.shooting || state.pool.length < 4) return;
+  const at = state.selected.indexOf(idx);
+  if(at >= 0){
+    state.selected.splice(at, 1);
+    announce((idx+1)+"번째 사진 선택을 풀었어요. 지금 "+state.selected.length+"장 골랐어요.");
+  }else if(state.selected.length >= 4){
+    setStatus("이미 네 장을 다 골랐어요. 바꾸려면 먼저 고른 사진을 눌러 선택을 풀어 주세요.","error");
+    announce("이미 네 장을 다 골랐어요.");
+    return;
+  }else{
+    state.selected.push(idx);
+    announce((idx+1)+"번째 사진을 "+state.selected.length+"번째로 골랐어요.");
+    if(isComplete()) setStatus("네 장 다 골랐어요! 프레임과 문구를 꾸미고 저장·출력해 주세요.","ok");
+  }
+  refreshUI();
+}
+function refreshUI(){
+  renderStrip(); updateDots(); renderPick();
+  const ready = !state.shooting && isComplete();
+  ["btn-save","btn-share","btn-print"].forEach(id=>{ $(id).disabled = !ready; });
+  setSteps(isComplete() ? 3 : (state.pool.length >= 4 && !state.shooting) ? 2 : 1);
   updateShootButton();
 }
 function updateShootButton(){
-  $("btn-shoot").textContent = state.stream
-    ? (isComplete() ? "네 장 다시 찍기" : "자동 촬영 시작")
-    : "카메라 켜기";
+  $("btn-shoot").textContent = state.shooting ? "촬영 중…"
+    : !state.stream ? "카메라 켜기"
+    : state.pool.length ? "처음부터 다시 촬영"
+    : "자동 촬영 시작 · 총 7장";
 }
 
 /* ================= 카메라 ================= */
@@ -666,8 +745,7 @@ async function startCamera(){
   video.style.filter = FILTER_CSS[state.filter];
   try{ await video.play(); }catch(e){/* 자동재생은 muted라 보통 통과 */}
   $("stage-placeholder").style.display = "none";
-  setStatus(state.facing==="user" ? "전면 카메라가 켜졌어요. 준비되면 ‘자동 촬영 시작’을 눌러 주세요."
-                                  : "후면 카메라가 켜졌어요. 준비되면 ‘자동 촬영 시작’을 눌러 주세요.","ok");
+  setStatus((state.facing==="user" ? "전면" : "후면")+" 카메라가 켜졌어요. 준비되면 ‘자동 촬영 시작’을 눌러 주세요. 10초에 한 장씩 총 일곱 장을 찍어요.","ok");
   updateShootButton();
   return true;
 }
@@ -704,9 +782,10 @@ function beep(freq, dur){
 /* ================= 촬영 ================= */
 function setShootingUI(on){
   state.shooting = on;
-  ["btn-shoot","btn-switch","btn-load","btn-save","btn-share","btn-print","btn-retake-all"]
+  ["btn-shoot","btn-switch","btn-load","btn-save","btn-share","btn-print",
+   "btn-restart","btn-clear-selection"]
     .forEach(id=>{ $(id).disabled = on; });
-  document.querySelectorAll("[data-retake], #timer-options button, #shape-options button")
+  document.querySelectorAll("#shape-options button, .pick-thumb")
     .forEach(b=>{ b.disabled = on; });
   $("btn-cancel").classList.toggle("show", on);
   $("progress-badge").classList.toggle("show", on);
@@ -716,10 +795,10 @@ function setShootingUI(on){
 }
 async function shootOne(i, token){
   const totalMs = state.timerSec*1000;
-  $("progress-badge").textContent = (i+1)+" / 4 · "+state.timerSec+"초";
+  $("progress-badge").textContent = (i+1)+" / 7 · "+state.timerSec+"초";
   const cd = $("countdown"), bar = $("timer-bar");
   cd.classList.add("show");
-  announce((i+1)+"번째 사진, "+state.timerSec+"초 뒤에 찍어요.");
+  announce("총 일곱 장 중 "+(i+1)+"번째 사진, "+state.timerSec+"초 뒤에 찍어요.");
   let lastShown = null;
   const started = Date.now();
   while(true){
@@ -730,7 +809,7 @@ async function shootOne(i, token){
     if(remainSec !== lastShown){
       lastShown = remainSec;
       cd.textContent = remainSec;
-      $("progress-badge").textContent = (i+1)+" / 4 · "+remainSec+"초";
+      $("progress-badge").textContent = (i+1)+" / 7 · "+remainSec+"초";
       if(remainSec <= 3){ announce((i+1)+"번째 사진, "+remainSec); beep(660, 0.15); }
     }
     bar.style.width = (remainMs/totalMs*100)+"%";
@@ -739,59 +818,42 @@ async function shootOne(i, token){
   if(token !== state.shootToken){ cd.classList.remove("show"); return false; }
   cd.classList.remove("show");
   bar.style.width = "0%";
-  state.shots[i] = captureFromVideo();
-  state.versions[i]++;
+  state.pool.push({ id: state.nextPhotoId++, canvas: captureFromVideo() });
   const flash = $("flash");
   flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go");
   beep(1180, 0.25);
   announce((i+1)+"번째 사진을 찍었어요.");
-  refreshAfterShots();
+  refreshUI();
   return true;
 }
 async function shootAll(){
   if(state.shooting) return;
   if(!state.stream && !(await startCamera())) return;
   const token = ++state.shootToken;
+  state.pool = []; state.selected = []; filteredCache.clear();
   setShootingUI(true);
-  setStatus(state.timerSec+"초에 한 장씩 자동으로 찍어요. 포즈를 바꿔 보세요! 중단하려면 ‘촬영 중단’을 눌러 주세요.");
+  refreshUI();
+  setStatus("10초에 한 장씩 총 일곱 장을 자동으로 찍어요. 포즈를 바꿔 보세요! 중단하려면 ‘촬영 중단’을 눌러 주세요.");
   let cancelled = false;
   try{
-    for(let i=0;i<4;i++){
+    for(let i=0;i<7;i++){
       if(!(await shootOne(i, token))){ cancelled = true; break; }
     }
-    if(cancelled){
-      setStatus("촬영을 중단했어요. 찍은 사진은 그대로 남아 있어요.","error");
-      announce("촬영을 중단했어요.");
+    if(cancelled && state.pool.length >= 4){
+      setStatus("촬영을 중단했어요. 찍은 "+state.pool.length+"장 중에서 마음에 드는 네 장을 골라 주세요.","ok");
+      announce("촬영을 중단했어요. 찍은 사진 중에서 네 장을 골라 주세요.");
+    }else if(cancelled){
+      setStatus("촬영을 중단했어요. 사진이 "+state.pool.length+"장뿐이라 네 장을 고를 수 없어요. 처음부터 다시 촬영해 주세요.","error");
+      announce("촬영을 중단했어요. 처음부터 다시 촬영해 주세요.");
     }else{
-      setStatus("네 장 다 찍었어요! 마음에 안 드는 컷은 아래에서 골라 다시 찍을 수 있어요.","ok");
-      announce("네 장 촬영이 끝났어요.");
+      setStatus("일곱 장 다 찍었어요! 마음에 드는 네 장을 순서대로 골라 주세요.","ok");
+      announce("일곱 장 촬영이 끝났어요. 마음에 드는 네 장을 골라 주세요.");
     }
   }finally{
     setShootingUI(false);
-    refreshAfterShots();
-  }
-}
-async function retakeOne(i){
-  if(state.shooting) return;
-  if(!state.stream){
-    const ok = await startCamera();
-    if(!ok){ state.pendingSlot = i; $("file-input-single").click(); return; }
-    setStatus("카메라가 켜졌어요. "+(i+1)+"번 컷을 다시 찍을게요.");
-    await wait(600);
-  }
-  const token = ++state.shootToken;
-  setShootingUI(true);
-  setStatus(state.timerSec+"초 뒤에 "+(i+1)+"번 컷을 다시 찍어요. 중단하려면 ‘촬영 중단’을 눌러 주세요.");
-  try{
-    if(await shootOne(i, token)){
-      setStatus((i+1)+"번 컷을 새로 찍었어요.","ok");
-    }else{
-      setStatus("다시 찍기를 중단했어요. 원래 사진이 그대로 남아 있어요.","error");
-      announce("다시 찍기를 중단했어요.");
-    }
-  }finally{
-    setShootingUI(false);
-    refreshAfterShots();
+    refreshUI();
+    if(state.pool.length >= 4)
+      $("pick-area").scrollIntoView({behavior:"smooth", block:"start"});
   }
 }
 
@@ -822,29 +884,32 @@ async function fileToShot(file){
   if(bmp && bmp.close) bmp.close();
   return canvas;
 }
-async function loadFiles(files, startSlot){
-  const list = Array.from(files).filter(f=>f.type.startsWith("image/")).slice(0,4);
+async function loadFiles(files){
+  const list = Array.from(files).filter(f=>f.type.startsWith("image/")).slice(0,7);
   if(!list.length){ setStatus("사진 파일을 골라 주세요.","error"); return; }
-  let slot = (typeof startSlot === "number") ? startSlot : state.shots.findIndex(s=>!s);
-  if(slot < 0) slot = 0;
+  state.pool = []; state.selected = []; filteredCache.clear();
+  let failed = 0;
   for(const file of list){
-    if(slot > 3) break;
     try{
-      state.shots[slot] = await fileToShot(file);
-      state.versions[slot]++;
-      slot++;
-    }catch(e){ setStatus("사진 한 장을 불러오지 못했어요. 다른 사진으로 해 보세요.","error"); }
+      state.pool.push({ id: state.nextPhotoId++, canvas: await fileToShot(file) });
+    }catch(e){ failed++; }
   }
-  refreshAfterShots();
-  setStatus(isComplete() ? "네 장이 다 찼어요! 프레임과 문구를 골라 보세요."
-                         : "사진을 넣었어요. 남은 칸도 채워 주세요.","ok");
+  refreshUI();
+  if(state.pool.length < 4){
+    setStatus(state.pool.length+"장만 불러왔어요. 네 장을 고르려면 사진 4장 이상(최대 7장)을 불러와 주세요.","error");
+    announce("사진 4장 이상을 불러와 주세요.");
+  }else{
+    setStatus(state.pool.length+"장을 불러왔어요. 마음에 드는 네 장을 순서대로 골라 주세요."
+      + (failed ? " ("+failed+"장은 불러오지 못했어요.)" : ""),"ok");
+    $("pick-area").scrollIntoView({behavior:"smooth", block:"start"});
+  }
 }
 
 /* ================= 저장 · 공유 · 출력 ================= */
 function requireComplete(){
   if(isComplete()) return true;
-  setStatus("먼저 네 장을 모두 찍거나 불러온 뒤에 저장·출력할 수 있어요.","error");
-  announce("네 장을 모두 채워 주세요.");
+  setStatus("먼저 마음에 드는 네 장을 골라 주세요. 네 장을 다 고르면 저장·출력할 수 있어요.","error");
+  announce("네 장을 골라 주세요.");
   return false;
 }
 function stripBlob(){
@@ -949,15 +1014,6 @@ $("btn-cancel").addEventListener("click", ()=>{
   state.shootToken++;
   announce("촬영을 중단합니다.");
 });
-document.querySelectorAll("#timer-options button").forEach(b=>{
-  b.addEventListener("click", ()=>{
-    state.timerSec = Number(b.dataset.timer);
-    document.querySelectorAll("#timer-options button").forEach(x=>
-      x.setAttribute("aria-pressed", String(x===b)));
-    $("timer-note").textContent =
-      "촬영을 시작하면 "+state.timerSec+"초에 한 장씩, 네 장을 자동으로 찍어요.";
-  });
-});
 document.querySelectorAll("#shape-options button").forEach(b=>{
   b.addEventListener("click", ()=>setShape(b.dataset.shape));
 });
@@ -979,14 +1035,16 @@ $("btn-sound").addEventListener("click", ()=>{
 });
 $("btn-load").addEventListener("click", ()=>$("file-input").click());
 $("file-input").addEventListener("change", e=>{ loadFiles(e.target.files); e.target.value=""; });
-$("file-input-single").addEventListener("change", e=>{
-  if(e.target.files.length && state.pendingSlot!==null) loadFiles(e.target.files, state.pendingSlot);
-  state.pendingSlot = null; e.target.value = "";
+$("btn-clear-selection").addEventListener("click", ()=>{
+  state.selected = [];
+  announce("선택을 모두 지웠어요.");
+  refreshUI();
 });
-document.querySelectorAll("[data-retake]").forEach(b=>{
-  b.addEventListener("click", ()=>retakeOne(Number(b.dataset.retake)));
+$("btn-restart").addEventListener("click", async ()=>{
+  if(state.shooting) return;
+  if(!state.stream && !(await startCamera())) return;
+  shootAll();
 });
-$("btn-retake-all").addEventListener("click", shootAll);
 $("caption").addEventListener("input", renderStrip);
 $("btn-date").addEventListener("click", ()=>{
   state.showDate = !state.showDate;
@@ -1053,21 +1111,10 @@ FONTS.forEach((font, idx)=>{
   });
   $("font-options").appendChild(btn);
 });
-/* 미리보기 컷을 눌러 다시 찍기 */
-for(let i=0;i<4;i++){
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.textContent = (i+1)+"번 다시 찍기";
-  btn.setAttribute("aria-label", (i+1)+"번 컷 다시 찍기");
-  btn.addEventListener("click", ()=>retakeOne(i));
-  $("slot-buttons").appendChild(btn);
-}
-positionSlotButtons();
 
 /* ================= 시작 ================= */
 setPrintLayout("postcard");
-renderStrip();
-updateShootButton();
+refreshUI();
 if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
   $("placeholder-text").innerHTML = "이 브라우저에서는 카메라를 쓸 수 없어요.<br><strong>사진 불러오기</strong>로 사진을 골라 주세요.";
 }
