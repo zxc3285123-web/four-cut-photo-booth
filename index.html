@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ec">
+<meta name="description" content="아이패드로 찍고 포토프린터로 바로 출력하는 인생네컷 웹앱. 사진은 기기 안에서만 처리됩니다.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="오늘의 네컷">
+<title>오늘의 네컷 — 아이패드 인생네컷</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style id="page-style">@page { size: 4in 6in; margin: 0; }</style>
+<style>
+  :root{
+    --bg:#f6f3ec;
+    --panel:#fffdf8;
+    --ink:#20211f;
+    --muted:#6d6a61;
+    --line:#e3ddd0;
+    --accent:#d9481c;
+    --accent-ink:#ffffff;
+    --accent-soft:#fbe9e2;
+    --ok:#1f6f5b;
+    --radius:20px;
+    --shadow:0 10px 30px rgba(60,50,30,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    font-size:17px;
+    line-height:1.45;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  button:disabled{opacity:.45;cursor:default}
+
+  .app{max-width:1280px;margin:0 auto;padding:18px 20px 40px}
+
+  /* ---------- header ---------- */
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 20px;margin-bottom:14px}
+  h1{font-size:34px;line-height:1.1;margin:0;letter-spacing:-.02em}
+  h1 .cut{color:var(--accent)}
+  .subtitle{margin:2px 0 0;color:var(--muted);font-size:16px}
+  .privacy{
+    margin-left:auto;display:flex;align-items:center;gap:8px;
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:8px 16px;font-size:15px;font-weight:600;color:var(--ok);
+  }
+  .privacy svg{flex:none}
+
+  /* ---------- steps ---------- */
+  .steps{display:flex;gap:10px;margin:0 0 18px;padding:0;list-style:none}
+  .steps li{
+    flex:1;display:flex;align-items:center;gap:10px;
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:10px 16px;font-size:17px;font-weight:700;color:var(--muted);
+  }
+  .steps .num{
+    flex:none;width:30px;height:30px;border-radius:50%;
+    display:grid;place-items:center;font-size:16px;
+    background:#eee8da;color:var(--muted);
+  }
+  .steps li.active{color:var(--ink);border-color:var(--accent)}
+  .steps li.active .num{background:var(--accent);color:#fff}
+  .steps li.done{color:var(--ok)}
+  .steps li.done .num{background:var(--ok);color:#fff}
+
+  /* ---------- layout ---------- */
+  main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,.9fr);gap:20px;align-items:start}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+  .panel h2{font-size:20px;margin:0 0 12px;letter-spacing:-.01em}
+  .panel h3{font-size:16px;margin:20px 0 8px;color:var(--ink)}
+  .panel h3:first-of-type{margin-top:0}
+
+  /* ---------- camera ---------- */
+  .stage{
+    position:relative;background:#141412;border-radius:16px;overflow:hidden;
+    aspect-ratio:4/3;width:100%;
+  }
+  .stage video{width:100%;height:100%;object-fit:cover;display:block}
+  .stage video.mirror{transform:scaleX(-1)}
+  .stage-placeholder{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;color:#f2efe6;text-align:center;padding:24px;
+  }
+  .stage-placeholder p{margin:0;font-size:18px;max-width:420px}
+  .stage-placeholder .hint{color:#b9b4a6;font-size:15px}
+  .countdown{
+    position:absolute;inset:0;display:none;place-items:center;pointer-events:none;
+    font-size:min(38vw,240px);font-weight:800;color:#fff;line-height:1;
+    text-shadow:0 6px 40px rgba(0,0,0,.55);
+  }
+  .countdown.show{display:grid}
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+  .flash.go{animation:flash .45s ease-out}
+  @keyframes flash{0%{opacity:0}12%{opacity:.95}100%{opacity:0}}
+  .progress-badge{
+    position:absolute;top:14px;left:14px;display:none;
+    background:rgba(20,20,18,.72);color:#fff;border-radius:999px;
+    padding:7px 16px;font-size:17px;font-weight:700;
+  }
+  .progress-badge.show{display:block}
+  .shot-dots{position:absolute;top:18px;right:16px;display:none;gap:8px}
+  .shot-dots.show{display:flex}
+  .shot-dots span{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.8)}
+  .shot-dots span.filled{background:var(--accent);border-color:#fff}
+
+  .camera-controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .btn{
+    border:1px solid var(--line);background:#fff;border-radius:14px;
+    min-height:56px;padding:12px 20px;font-size:17px;font-weight:700;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.big{flex:1 1 220px;min-height:68px;font-size:21px;border-radius:16px}
+  .btn.toggle[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn.ghost{background:transparent}
+  .status{
+    margin:14px 2px 0;font-size:16px;color:var(--muted);min-height:24px;
+  }
+  .status.error{color:#b3261e;font-weight:600}
+  .status.ok{color:var(--ok);font-weight:600}
+
+  /* ---------- strip preview ---------- */
+  .strip-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .strip-frame{position:relative;width:min(230px,62vw)}
+  .strip-frame canvas{
+    width:100%;height:auto;display:block;border-radius:6px;
+    box-shadow:0 8px 26px rgba(60,50,30,.22);background:#fff;
+  }
+  .slot-buttons{position:absolute;inset:0;display:none}
+  .slot-buttons.show{display:block}
+  .slot-buttons button{
+    position:absolute;left:6%;width:88%;background:transparent;border:none;border-radius:8px;
+    color:transparent;font-size:15px;font-weight:700;
+  }
+  .slot-buttons button:hover,.slot-buttons button:focus-visible{
+    background:rgba(20,20,18,.45);color:#fff;outline:none;
+  }
+  .retake-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .retake-row[hidden]{display:none}
+  .retake-row .btn{min-height:48px;padding:8px 14px;font-size:15px}
+
+  /* ---------- customize ---------- */
+  .swatches{display:flex;gap:10px;flex-wrap:wrap}
+  .swatch{
+    width:52px;height:52px;border-radius:14px;border:2px solid var(--line);
+    position:relative;padding:0;
+  }
+  .swatch[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .swatch-label{font-size:13px;color:var(--muted);text-align:center;margin-top:4px}
+  .swatch-item{display:flex;flex-direction:column;align-items:center}
+  .text-input{
+    width:100%;min-height:56px;border:1px solid var(--line);border-radius:14px;
+    padding:12px 16px;font-size:18px;background:#fff;
+  }
+  .segmented{display:flex;background:#efe9db;border-radius:14px;padding:4px;gap:4px}
+  .segmented button{
+    flex:1;border:none;background:transparent;border-radius:10px;
+    min-height:48px;font-size:16px;font-weight:700;color:var(--muted);padding:8px 4px;
+  }
+  .segmented button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(60,50,30,.14)}
+  .switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}
+  .switch-row .label{font-size:17px;font-weight:600}
+  .switch{
+    flex:none;width:64px;height:38px;border-radius:999px;border:1px solid var(--line);
+    background:#e8e2d2;position:relative;padding:0;
+  }
+  .switch::after{
+    content:"";position:absolute;top:3px;left:3px;width:30px;height:30px;border-radius:50%;
+    background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:left .15s ease;
+  }
+  .switch[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
+  .switch[aria-pressed="true"]::after{left:29px}
+
+  .print-guide{
+    background:#f3efe3;border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;font-size:15px;color:#4c4a43;margin-top:12px;
+  }
+  .print-guide strong{color:var(--ink)}
+  .print-guide ul{margin:6px 0 0;padding-left:20px}
+  .print-guide li{margin:3px 0}
+
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .actions .btn{min-height:64px;font-size:18px}
+  .actions .btn.print{grid-column:1/-1;background:var(--ink);border-color:var(--ink);color:#fff;font-size:20px}
+
+  footer{margin-top:22px;color:var(--muted);font-size:14px;text-align:center}
+
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* ---------- portrait / small ---------- */
+  @media (max-width:920px){
+    main{grid-template-columns:1fr}
+    h1{font-size:29px}
+    .privacy{margin-left:0}
+    .steps li{font-size:15px;padding:8px 10px;gap:7px}
+    .strip-frame{width:min(250px,68vw)}
+  }
+  @media (max-width:520px){
+    .app{padding:14px 12px 32px}
+    .panel{padding:14px}
+    .actions{grid-template-columns:1fr}
+    .steps .step-text{display:none}
+    .steps li{justify-content:center}
+    .steps .step-text.short{display:inline}
+  }
+
+  /* ---------- print ---------- */
+  #print-area{display:none}
+  @media print{
+    html,body{background:#fff;padding:0;margin:0}
+    .app{display:none !important}
+    #print-area{
+      display:flex;position:relative;margin:0 auto;background:#fff;
+      -webkit-print-color-adjust:exact;print-color-adjust:exact;
+      overflow:hidden;
+    }
+    #print-area img{display:block}
+    #print-area .cut-line{
+      position:absolute;top:0;bottom:0;left:50%;
+      border-left:.35mm dashed #a8a8a8;
+    }
+    /* 엽서 4x6인치: 두 줄 나란히, 각 줄 2x6인치 */
+    body[data-print-layout="postcard"] #print-area{
+      width:101.6mm;height:152.4mm;
+    }
+    body[data-print-layout="postcard"] #print-area img{
+      width:50.8mm;height:152.4mm;
+    }
+    /* A4: 두 줄 크게 */
+    body[data-print-layout="a4"] #print-area{
+      width:210mm;height:297mm;
+      align-items:center;justify-content:center;gap:8mm;
+    }
+    body[data-print-layout="a4"] #print-area img{
+      width:93mm;height:279mm;
+    }
+    body[data-print-layout="a4"] #print-area .cut-line{border-left-color:#c4c4c4}
+  }
+</style>
+</head>
+<body data-print-layout="postcard">
+<div class="app">
+  <header>
+    <div>
+      <h1>오늘의 <span class="cut">네컷</span></h1>
+      <p class="subtitle">아이패드로 찍고, 포토프린터로 바로 출력해요</p>
+    </div>
+    <div class="privacy">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>
+      사진은 이 기기 안에서만 처리돼요
+    </div>
+  </header>
+
+  <ol class="steps" aria-label="진행 단계">
+    <li id="step-1" class="active"><span class="num">1</span><span class="step-text">네 장 찍기</span><span class="step-text short" hidden>찍기</span></li>
+    <li id="step-2"><span class="num">2</span><span class="step-text">프레임 꾸미기</span><span class="step-text short" hidden>꾸미기</span></li>
+    <li id="step-3"><span class="num">3</span><span class="step-text">저장하고 출력하기</span><span class="step-text short" hidden>출력</span></li>
+  </ol>
+
+  <main>
+    <!-- 카메라 -->
+    <section class="panel" aria-labelledby="camera-title">
+      <h2 id="camera-title">카메라</h2>
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted autoplay aria-label="카메라 미리보기"></video>
+        <div class="stage-placeholder" id="stage-placeholder">
+          <svg width="54" height="54" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="6" width="19" height="14" rx="3" stroke="#f2efe6" stroke-width="1.8"/><circle cx="12" cy="13" r="3.6" stroke="#f2efe6" stroke-width="1.8"/><path d="M8.5 6l1.4-2.2h4.2L15.5 6" stroke="#f2efe6" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <p id="placeholder-text">아래 <strong>카메라 켜기</strong>를 눌러 주세요.<br>처음 한 번은 카메라 사용을 허용해야 해요.</p>
+          <p class="hint">카메라를 쓸 수 없으면 사진 파일을 불러와서 만들 수도 있어요.</p>
+        </div>
+        <div class="progress-badge" id="progress-badge">1 / 4</div>
+        <div class="shot-dots" id="shot-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="countdown" id="countdown" aria-hidden="true"></div>
+        <div class="flash" id="flash"></div>
+      </div>
+
+      <div class="camera-controls">
+        <button class="btn primary big" id="btn-shoot" type="button">카메라 켜기</button>
+        <button class="btn" id="btn-switch" type="button">전·후면 전환</button>
+        <button class="btn toggle" id="btn-mirror" type="button" aria-pressed="true">좌우반전</button>
+        <button class="btn toggle" id="btn-sound" type="button" aria-pressed="false">촬영 소리</button>
+        <button class="btn" id="btn-load" type="button">사진 불러오기</button>
+        <input class="sr-only" type="file" id="file-input" accept="image/*" multiple>
+        <input class="sr-only" type="file" id="file-input-single" accept="image/*">
+      </div>
+      <p class="status" id="status" role="status"></p>
+      <p class="sr-only" id="live" aria-live="polite"></p>
+    </section>
+
+    <!-- 미리보기 + 꾸미기 + 출력 -->
+    <section class="panel" aria-labelledby="strip-title">
+      <h2 id="strip-title">내 네컷</h2>
+      <div class="strip-wrap">
+        <div class="strip-frame">
+          <canvas id="strip" width="900" height="2700" aria-label="인생네컷 미리보기"></canvas>
+          <div class="slot-buttons" id="slot-buttons"></div>
+        </div>
+        <div class="retake-row" id="retake-row" hidden>
+          <button class="btn" type="button" data-retake="0">1번 다시</button>
+          <button class="btn" type="button" data-retake="1">2번 다시</button>
+          <button class="btn" type="button" data-retake="2">3번 다시</button>
+          <button class="btn" type="button" data-retake="3">4번 다시</button>
+          <button class="btn" type="button" id="btn-retake-all">전부 다시 찍기</button>
+        </div>
+      </div>
+
+      <h3>프레임 색상</h3>
+      <div class="swatches" id="swatches" role="group" aria-label="프레임 색상 선택"></div>
+
+      <h3>아래 문구</h3>
+      <input class="text-input" id="caption" type="text" value="오늘의 우리" maxlength="20"
+             placeholder="예: 오늘의 우리" aria-label="네컷 아래에 들어갈 문구">
+      <div class="switch-row">
+        <span class="label" id="date-label">날짜 표시</span>
+        <button class="switch" id="btn-date" type="button" aria-pressed="true" aria-labelledby="date-label"></button>
+      </div>
+
+      <h3>사진 느낌</h3>
+      <div class="segmented" id="filters" role="group" aria-label="사진 필터 선택">
+        <button type="button" data-filter="original" aria-pressed="true">원본</button>
+        <button type="button" data-filter="bright" aria-pressed="false">화사하게</button>
+        <button type="button" data-filter="film" aria-pressed="false">필름</button>
+        <button type="button" data-filter="mono" aria-pressed="false">흑백</button>
+      </div>
+
+      <h3>출력 크기</h3>
+      <div class="segmented" id="print-layouts" role="group" aria-label="출력 용지 선택">
+        <button type="button" data-layout="postcard" aria-pressed="true">엽서 4×6 (두 줄)</button>
+        <button type="button" data-layout="a4" aria-pressed="false">A4 (두 줄 크게)</button>
+      </div>
+      <div class="print-guide" id="print-guide"></div>
+
+      <div class="actions">
+        <button class="btn" id="btn-save" type="button">PNG 저장</button>
+        <button class="btn" id="btn-share" type="button">다른 앱으로 공유</button>
+        <button class="btn print" id="btn-print" type="button">포토프린터로 출력하기</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>찍은 사진은 서버로 전송되지 않고 이 아이패드 안에서만 처리됩니다. 저장·공유·출력은 직접 누를 때만 이뤄져요.</footer>
+</div>
+
+<!-- 인쇄 전용 영역 -->
+<div id="print-area" aria-hidden="true">
+  <img id="print-img-1" alt="">
+  <img id="print-img-2" alt="">
+  <div class="cut-line"></div>
+</div>
+
+<script>
+"use strict";
+/* ================= 상태 ================= */
+const STRIP_W = 900, STRIP_H = 2700;
+const PAD_X = 54, PAD_TOP = 54, PHOTO_W = 792, PHOTO_H = 594, GAP = 30;
+const SHOT_W = 1200, SHOT_H = 900;
+
+const FRAMES = [
+  { id:"white",    name:"흰색",   bg:"#ffffff", text:"#26241f", sub:"#8a8578", slot:"#f1ede2", slotText:"#b7b0a0" },
+  { id:"black",    name:"검정",   bg:"#191919", text:"#ffffff", sub:"#b9b9b9", slot:"#2b2b2b", slotText:"#7d7d7d" },
+  { id:"pink",     name:"핑크",   bg:"#ffd9e3", text:"#7a2b42", sub:"#b06a80", slot:"#fff0f4", slotText:"#d8a3b4" },
+  { id:"mint",     name:"민트",   bg:"#cdeede", text:"#14532d", sub:"#4d7a63", slot:"#eefaf3", slotText:"#9cc3ab" },
+  { id:"lavender", name:"라벤더", bg:"#ded7f5", text:"#3d2f6e", sub:"#776ba3", slot:"#f1eefc", slotText:"#b3a8d8" },
+  { id:"butter",   name:"버터",   bg:"#f7e7a8", text:"#6b5210", sub:"#9a7f35", slot:"#fdf6da", slotText:"#d3ba6d" },
+];
+const FILTER_CSS = {
+  original:"none",
+  bright:"brightness(1.12) contrast(1.05) saturate(1.15)",
+  film:"sepia(0.28) contrast(1.06) saturate(0.85) brightness(1.03)",
+  mono:"grayscale(1) contrast(1.12) brightness(1.02)",
+};
+
+const state = {
+  stream:null, facing:"user", mirror:true, sound:false,
+  shooting:false, shots:[null,null,null,null], versions:[0,0,0,0],
+  frame:FRAMES[0], filter:"original", showDate:true,
+  printLayout:"postcard", pendingSlot:null, audioCtx:null,
+};
+const filteredCache = new Map();
+
+const $ = (id) => document.getElementById(id);
+const video = $("video"), stripCanvas = $("strip");
+const statusEl = $("status"), liveEl = $("live");
+
+function setStatus(msg, type){
+  statusEl.textContent = msg || "";
+  statusEl.className = "status" + (type ? " " + type : "");
+}
+function announce(msg){ liveEl.textContent = msg; }
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+const isComplete = () => state.shots.every(Boolean);
+
+/* ================= 네컷 렌더링 ================= */
+function roundedRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function slotY(i){ return PAD_TOP + i*(PHOTO_H+GAP); }
+
+function adjustPixels(canvas, opts){
+  const out = document.createElement("canvas");
+  out.width = canvas.width; out.height = canvas.height;
+  const ctx = out.getContext("2d");
+  ctx.drawImage(canvas,0,0);
+  const img = ctx.getImageData(0,0,out.width,out.height);
+  const d = img.data;
+  const {brightness=1, contrast=1, saturation=1, warm=0, fade=0} = opts;
+  for(let p=0;p<d.length;p+=4){
+    let r=d[p], g=d[p+1], b=d[p+2];
+    const gray = 0.299*r + 0.587*g + 0.114*b;
+    r = gray + (r-gray)*saturation;
+    g = gray + (g-gray)*saturation;
+    b = gray + (b-gray)*saturation;
+    r = ((r/255-0.5)*contrast+0.5)*255*brightness;
+    g = ((g/255-0.5)*contrast+0.5)*255*brightness;
+    b = ((b/255-0.5)*contrast+0.5)*255*brightness;
+    if(warm){ r*=1+warm; b*=1-warm*1.4; }
+    if(fade){ r=r*(1-fade)+255*fade*0.55; g=g*(1-fade)+255*fade*0.55; b=b*(1-fade)+255*fade*0.55; }
+    d[p]   = r<0?0:r>255?255:r;
+    d[p+1] = g<0?0:g>255?255:g;
+    d[p+2] = b<0?0:b>255?255:b;
+  }
+  ctx.putImageData(img,0,0);
+  return out;
+}
+function filteredShot(i){
+  const raw = state.shots[i];
+  if(!raw || state.filter==="original") return raw;
+  const key = i+":"+state.versions[i]+":"+state.filter;
+  if(filteredCache.has(key)) return filteredCache.get(key);
+  let out;
+  if(state.filter==="bright")      out = adjustPixels(raw,{brightness:1.12,contrast:1.05,saturation:1.15});
+  else if(state.filter==="film")   out = adjustPixels(raw,{brightness:1.03,contrast:1.06,saturation:0.85,warm:0.05,fade:0.10});
+  else if(state.filter==="mono")   out = adjustPixels(raw,{brightness:1.02,contrast:1.12,saturation:0});
+  else out = raw;
+  filteredCache.set(key,out);
+  return out;
+}
+function todayText(){
+  const t = new Date();
+  return t.getFullYear()+"."+String(t.getMonth()+1).padStart(2,"0")+"."+String(t.getDate()).padStart(2,"0");
+}
+function renderStrip(){
+  const ctx = stripCanvas.getContext("2d");
+  const f = state.frame;
+  ctx.fillStyle = f.bg;
+  ctx.fillRect(0,0,STRIP_W,STRIP_H);
+  for(let i=0;i<4;i++){
+    const y = slotY(i);
+    if(state.shots[i]){
+      ctx.drawImage(filteredShot(i), PAD_X, y, PHOTO_W, PHOTO_H);
+    }else{
+      ctx.fillStyle = f.slot;
+      roundedRect(ctx,PAD_X,y,PHOTO_W,PHOTO_H,18); ctx.fill();
+      ctx.strokeStyle = f.slotText; ctx.lineWidth = 4; ctx.setLineDash([16,14]);
+      roundedRect(ctx,PAD_X+10,y+10,PHOTO_W-20,PHOTO_H-20,14); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = f.slotText;
+      ctx.font = "800 150px -apple-system,'Apple SD Gothic Neo',sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(i+1), STRIP_W/2, y+PHOTO_H/2+6);
+    }
+  }
+  const caption = $("caption").value.trim();
+  const footerTop = PAD_TOP + 4*PHOTO_H + 3*GAP; /* 2520 */
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if(caption && state.showDate){
+    ctx.fillStyle = f.text;
+    ctx.font = "700 47px -apple-system,'Apple SD Gothic Neo',sans-serif";
+    ctx.fillText(caption, STRIP_W/2, footerTop+58, PHOTO_W);
+    ctx.fillStyle = f.sub;
+    ctx.font = "500 35px -apple-system,'Apple SD Gothic Neo',sans-serif";
+    ctx.fillText(todayText(), STRIP_W/2, footerTop+128);
+  }else if(caption){
+    ctx.fillStyle = f.text;
+    ctx.font = "700 50px -apple-system,'Apple SD Gothic Neo',sans-serif";
+    ctx.fillText(caption, STRIP_W/2, footerTop+92, PHOTO_W);
+  }else if(state.showDate){
+    ctx.fillStyle = f.sub;
+    ctx.font = "500 38px -apple-system,'Apple SD Gothic Neo',sans-serif";
+    ctx.fillText(todayText(), STRIP_W/2, footerTop+92);
+  }
+}
+
+/* ================= 단계·진행 표시 ================= */
+function setSteps(stage){
+  for(let n=1;n<=3;n++){
+    const el = $("step-"+n);
+    el.classList.toggle("active", n===stage);
+    el.classList.toggle("done", n<stage);
+  }
+}
+function updateDots(){
+  const dots = $("shot-dots").children;
+  for(let i=0;i<4;i++) dots[i].classList.toggle("filled", Boolean(state.shots[i]));
+}
+function refreshAfterShots(){
+  renderStrip(); updateDots();
+  const done = isComplete();
+  $("retake-row").hidden = !done;
+  $("slot-buttons").classList.toggle("show", done);
+  if(done) setSteps(2);
+  updateShootButton();
+}
+function updateShootButton(){
+  $("btn-shoot").textContent = state.stream
+    ? (isComplete() ? "네 장 다시 찍기" : "촬영 시작")
+    : "카메라 켜기";
+}
+
+/* ================= 카메라 ================= */
+async function startCamera(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setStatus("이 브라우저에서는 카메라를 쓸 수 없어요. 아래 ‘사진 불러오기’로 사진을 골라 만들어 주세요.","error");
+    $("placeholder-text").innerHTML = "카메라를 쓸 수 없는 환경이에요.<br><strong>사진 불러오기</strong>로 사진을 골라 주세요.";
+    return false;
+  }
+  stopCamera();
+  try{
+    state.stream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:{ideal:state.facing}, width:{ideal:1920}, height:{ideal:1440} },
+      audio:false
+    });
+  }catch(err){
+    state.stream = null;
+    let msg = "카메라를 켜지 못했어요. ‘사진 불러오기’로 사진을 골라 만들 수 있어요.";
+    if(err && (err.name==="NotAllowedError" || err.name==="SecurityError"))
+      msg = "카메라 사용이 허용되지 않았어요. 주소창 옆 설정에서 카메라를 허용하거나, ‘사진 불러오기’로 사진을 골라 주세요.";
+    else if(err && err.name==="NotFoundError")
+      msg = "쓸 수 있는 카메라를 찾지 못했어요. ‘사진 불러오기’로 사진을 골라 주세요.";
+    setStatus(msg,"error");
+    $("stage-placeholder").style.display = "flex";
+    $("placeholder-text").innerHTML = "카메라가 아직 꺼져 있어요.<br>허용 후 다시 누르거나, <strong>사진 불러오기</strong>를 이용해 주세요.";
+    updateShootButton();
+    return false;
+  }
+  video.srcObject = state.stream;
+  video.classList.toggle("mirror", state.mirror);
+  video.style.filter = FILTER_CSS[state.filter];
+  try{ await video.play(); }catch(e){/* 자동재생은 muted라 보통 통과 */}
+  $("stage-placeholder").style.display = "none";
+  setStatus(state.facing==="user" ? "전면 카메라가 켜졌어요. 준비되면 ‘촬영 시작’을 눌러 주세요."
+                                  : "후면 카메라가 켜졌어요. 준비되면 ‘촬영 시작’을 눌러 주세요.","ok");
+  updateShootButton();
+  return true;
+}
+function stopCamera(){
+  if(state.stream){ state.stream.getTracks().forEach(t=>t.stop()); state.stream = null; }
+}
+function captureFromVideo(){
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const canvas = document.createElement("canvas");
+  canvas.width = SHOT_W; canvas.height = SHOT_H;
+  const ctx = canvas.getContext("2d");
+  let sw = vw, sh = vw*3/4;
+  if(sh > vh){ sh = vh; sw = vh*4/3; }
+  const sx = (vw-sw)/2, sy = (vh-sh)/2;
+  if(state.mirror){ ctx.translate(SHOT_W,0); ctx.scale(-1,1); }
+  ctx.drawImage(video, sx, sy, sw, sh, 0, 0, SHOT_W, SHOT_H);
+  return canvas;
+}
+
+/* ================= 소리 ================= */
+function beep(freq, dur){
+  if(!state.sound) return;
+  try{
+    if(!state.audioCtx) state.audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const ctx = state.audioCtx, osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.frequency.value = freq; osc.type = "sine";
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + dur);
+  }catch(e){/* 소리는 없어도 촬영은 계속 */}
+}
+
+/* ================= 촬영 ================= */
+function setShootingUI(on){
+  state.shooting = on;
+  ["btn-shoot","btn-switch","btn-load","btn-save","btn-share","btn-print","btn-retake-all"]
+    .forEach(id=>{ $(id).disabled = on; });
+  document.querySelectorAll("[data-retake]").forEach(b=>{ b.disabled = on; });
+  $("progress-badge").classList.toggle("show", on);
+  $("shot-dots").classList.toggle("show", on);
+}
+async function shootOne(i){
+  $("progress-badge").textContent = (i+1)+" / 4";
+  const cd = $("countdown");
+  for(let n=3;n>=1;n--){
+    cd.textContent = n;
+    cd.classList.add("show");
+    announce((i+1)+"번째 사진, "+n);
+    beep(660, 0.15);
+    await wait(780);
+  }
+  cd.classList.remove("show");
+  state.shots[i] = captureFromVideo();
+  state.versions[i]++;
+  const flash = $("flash");
+  flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go");
+  beep(1180, 0.25);
+  announce((i+1)+"번째 사진을 찍었어요.");
+  refreshAfterShots();
+}
+async function shootAll(){
+  if(state.shooting) return;
+  if(!state.stream && !(await startCamera())) return;
+  setShootingUI(true);
+  setStatus("한 장씩 3초를 세고 찍어요. 포즈를 바꿔 보세요!");
+  try{
+    for(let i=0;i<4;i++){
+      await shootOne(i);
+      if(i<3) await wait(650);
+    }
+    setStatus("네 장 다 찍었어요! 마음에 안 드는 컷은 아래에서 골라 다시 찍을 수 있어요.","ok");
+    announce("네 장 촬영이 끝났어요.");
+  }finally{
+    setShootingUI(false);
+    refreshAfterShots();
+  }
+}
+async function retakeOne(i){
+  if(state.shooting) return;
+  if(!state.stream){
+    const ok = await startCamera();
+    if(!ok){ state.pendingSlot = i; $("file-input-single").click(); return; }
+    setStatus("카메라가 켜졌어요. "+(i+1)+"번 컷을 다시 찍을게요.");
+    await wait(600);
+  }
+  setShootingUI(true);
+  try{
+    await shootOne(i);
+    setStatus((i+1)+"번 컷을 새로 찍었어요.","ok");
+  }finally{
+    setShootingUI(false);
+    refreshAfterShots();
+  }
+}
+
+/* ================= 사진 불러오기 ================= */
+async function fileToShot(file){
+  let bmp = null;
+  if(window.createImageBitmap){
+    try{ bmp = await createImageBitmap(file, {imageOrientation:"from-image"}); }
+    catch(e){ try{ bmp = await createImageBitmap(file); }catch(e2){ bmp = null; } }
+  }
+  let source = bmp, w, h, url = null;
+  if(bmp){ w = bmp.width; h = bmp.height; }
+  else{
+    url = URL.createObjectURL(file);
+    source = await new Promise((res,rej)=>{
+      const img = new Image();
+      img.onload = ()=>res(img); img.onerror = rej; img.src = url;
+    });
+    w = source.naturalWidth; h = source.naturalHeight;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = SHOT_W; canvas.height = SHOT_H;
+  const ctx = canvas.getContext("2d");
+  let sw = w, sh = w*3/4;
+  if(sh > h){ sh = h; sw = h*4/3; }
+  ctx.drawImage(source, (w-sw)/2, (h-sh)/2, sw, sh, 0, 0, SHOT_W, SHOT_H);
+  if(url) URL.revokeObjectURL(url);
+  if(bmp && bmp.close) bmp.close();
+  return canvas;
+}
+async function loadFiles(files, startSlot){
+  const list = Array.from(files).filter(f=>f.type.startsWith("image/")).slice(0,4);
+  if(!list.length){ setStatus("사진 파일을 골라 주세요.","error"); return; }
+  let slot = (typeof startSlot === "number") ? startSlot : state.shots.findIndex(s=>!s);
+  if(slot < 0) slot = 0;
+  for(const file of list){
+    if(slot > 3) break;
+    try{
+      state.shots[slot] = await fileToShot(file);
+      state.versions[slot]++;
+      slot++;
+    }catch(e){ setStatus("사진 한 장을 불러오지 못했어요. 다른 사진으로 해 보세요.","error"); }
+  }
+  refreshAfterShots();
+  setStatus(isComplete() ? "네 장이 다 찼어요! 프레임과 문구를 골라 보세요."
+                         : "사진을 넣었어요. 남은 칸도 채워 주세요.","ok");
+}
+
+/* ================= 저장 · 공유 · 출력 ================= */
+function requireComplete(){
+  if(isComplete()) return true;
+  setStatus("먼저 네 장을 모두 찍거나 불러온 뒤에 저장·출력할 수 있어요.","error");
+  announce("네 장을 모두 채워 주세요.");
+  return false;
+}
+function stripBlob(){
+  renderStrip();
+  return new Promise(res=>stripCanvas.toBlob(res,"image/png"));
+}
+function fileName(){
+  const t = new Date();
+  const p = n=>String(n).padStart(2,"0");
+  return "오늘의네컷-"+t.getFullYear()+p(t.getMonth()+1)+p(t.getDate())+"-"+p(t.getHours())+p(t.getMinutes())+".png";
+}
+async function savePng(){
+  if(!requireComplete()) return;
+  const blob = await stripBlob();
+  if(!blob){ setStatus("이미지를 만들지 못했어요. 다시 눌러 주세요.","error"); return; }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = fileName();
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+  setSteps(3);
+  setStatus("PNG로 저장했어요. 아이패드에서는 다운로드 목록이나 파일 앱에서 찾을 수 있어요.","ok");
+}
+async function shareImage(){
+  if(!requireComplete()) return;
+  const blob = await stripBlob();
+  if(!blob){ setStatus("이미지를 만들지 못했어요. 다시 눌러 주세요.","error"); return; }
+  const file = new File([blob], fileName(), {type:"image/png"});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{
+      await navigator.share({files:[file], title:"오늘의 네컷"});
+      setSteps(3);
+      setStatus("공유 창에서 캐논 앱 등 원하는 앱을 골라 주세요.","ok");
+    }catch(e){
+      if(e && e.name!=="AbortError")
+        setStatus("공유가 되지 않았어요. ‘PNG 저장’ 후 캐논 앱에서 사진을 불러와 출력해 주세요.","error");
+    }
+  }else{
+    setStatus("이 기기에서는 바로 공유가 안 돼요. ‘PNG 저장’ 후 캐논 앱에서 사진을 불러와 출력해 주세요.","error");
+  }
+}
+const PRINT_GUIDES = {
+  postcard:
+    "<strong>엽서 4×6 용지</strong>에 네컷 두 줄이 나란히 나와요. 가운데 점선을 따라 자르면 두 장이 됩니다."+
+    "<ul><li>인쇄 창에서 캐논 포토프린터를 골라 주세요.</li>"+
+    "<li>용지는 <strong>4×6 / 엽서</strong>, 방향은 <strong>세로</strong>로 맞춰 주세요.</li>"+
+    "<li>크기 조절이 보이면 <strong>꽉 차게(여백 없음)</strong>를 골라 주세요.</li>"+
+    "<li>프린터가 목록에 없으면 ‘다른 앱으로 공유’로 캐논 앱에 보내 출력해 주세요.</li></ul>",
+  a4:
+    "<strong>A4 용지</strong>에 네컷 두 줄이 크게 나와요. 가운데 점선을 따라 자르면 두 장이 됩니다."+
+    "<ul><li>인쇄 창에서 프린터를 골라 주세요.</li>"+
+    "<li>용지는 <strong>A4</strong>, 방향은 <strong>세로</strong>로 맞춰 주세요.</li>"+
+    "<li>크기 조절이 보이면 <strong>꽉 차게(여백 없음)</strong>를 골라 주세요.</li></ul>",
+};
+function setPrintLayout(layout){
+  state.printLayout = layout;
+  document.body.dataset.printLayout = layout;
+  $("page-style").textContent = layout==="a4"
+    ? "@page { size: A4 portrait; margin: 0; }"
+    : "@page { size: 4in 6in; margin: 0; }";
+  $("print-guide").innerHTML = PRINT_GUIDES[layout];
+  document.querySelectorAll("#print-layouts button").forEach(b=>{
+    b.setAttribute("aria-pressed", String(b.dataset.layout===layout));
+  });
+}
+async function printStrip(){
+  if(!requireComplete()) return;
+  renderStrip();
+  const src = stripCanvas.toDataURL("image/png");
+  const imgs = [$("print-img-1"), $("print-img-2")];
+  await Promise.all(imgs.map(img=>new Promise(res=>{
+    img.onload = res; img.onerror = res; img.src = src;
+    if(img.complete && img.naturalWidth) res();
+  })));
+  setSteps(3);
+  setStatus("인쇄 창이 열리면 프린터와 용지 크기를 확인하고 인쇄해 주세요.","ok");
+  window.print();
+}
+
+/* ================= 버튼 연결 ================= */
+$("btn-shoot").addEventListener("click", async ()=>{
+  if(!state.stream){ await startCamera(); return; }
+  shootAll();
+});
+$("btn-switch").addEventListener("click", async ()=>{
+  state.facing = state.facing==="user" ? "environment" : "user";
+  state.mirror = state.facing==="user";
+  $("btn-mirror").setAttribute("aria-pressed", String(state.mirror));
+  await startCamera();
+});
+$("btn-mirror").addEventListener("click", ()=>{
+  state.mirror = !state.mirror;
+  $("btn-mirror").setAttribute("aria-pressed", String(state.mirror));
+  video.classList.toggle("mirror", state.mirror);
+});
+$("btn-sound").addEventListener("click", ()=>{
+  state.sound = !state.sound;
+  $("btn-sound").setAttribute("aria-pressed", String(state.sound));
+  if(state.sound) beep(880, 0.12);
+});
+$("btn-load").addEventListener("click", ()=>$("file-input").click());
+$("file-input").addEventListener("change", e=>{ loadFiles(e.target.files); e.target.value=""; });
+$("file-input-single").addEventListener("change", e=>{
+  if(e.target.files.length && state.pendingSlot!==null) loadFiles(e.target.files, state.pendingSlot);
+  state.pendingSlot = null; e.target.value = "";
+});
+document.querySelectorAll("[data-retake]").forEach(b=>{
+  b.addEventListener("click", ()=>retakeOne(Number(b.dataset.retake)));
+});
+$("btn-retake-all").addEventListener("click", shootAll);
+$("caption").addEventListener("input", renderStrip);
+$("btn-date").addEventListener("click", ()=>{
+  state.showDate = !state.showDate;
+  $("btn-date").setAttribute("aria-pressed", String(state.showDate));
+  renderStrip();
+});
+document.querySelectorAll("#filters button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    state.filter = b.dataset.filter;
+    document.querySelectorAll("#filters button").forEach(x=>
+      x.setAttribute("aria-pressed", String(x===b)));
+    video.style.filter = FILTER_CSS[state.filter];
+    renderStrip();
+  });
+});
+document.querySelectorAll("#print-layouts button").forEach(b=>{
+  b.addEventListener("click", ()=>setPrintLayout(b.dataset.layout));
+});
+$("btn-save").addEventListener("click", savePng);
+$("btn-share").addEventListener("click", shareImage);
+$("btn-print").addEventListener("click", printStrip);
+
+/* 프레임 색상 버튼 */
+FRAMES.forEach((f, idx)=>{
+  const item = document.createElement("div");
+  item.className = "swatch-item";
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "swatch";
+  btn.style.background = f.bg;
+  btn.setAttribute("aria-pressed", String(idx===0));
+  btn.setAttribute("aria-label", "프레임 색상 "+f.name);
+  btn.addEventListener("click", ()=>{
+    state.frame = f;
+    document.querySelectorAll(".swatch").forEach(s=>s.setAttribute("aria-pressed","false"));
+    btn.setAttribute("aria-pressed","true");
+    renderStrip();
+  });
+  const label = document.createElement("div");
+  label.className = "swatch-label"; label.textContent = f.name;
+  item.appendChild(btn); item.appendChild(label);
+  $("swatches").appendChild(item);
+});
+/* 미리보기 컷을 눌러 다시 찍기 */
+for(let i=0;i<4;i++){
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.style.top = (slotY(i)/STRIP_H*100)+"%";
+  btn.style.height = (PHOTO_H/STRIP_H*100)+"%";
+  btn.textContent = (i+1)+"번 다시 찍기";
+  btn.setAttribute("aria-label", (i+1)+"번 컷 다시 찍기");
+  btn.addEventListener("click", ()=>retakeOne(i));
+  $("slot-buttons").appendChild(btn);
+}
+
+/* ================= 시작 ================= */
+setPrintLayout("postcard");
+renderStrip();
+updateShootButton();
+if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+  $("placeholder-text").innerHTML = "이 브라우저에서는 카메라를 쓸 수 없어요.<br><strong>사진 불러오기</strong>로 사진을 골라 주세요.";
+}
+</script>
+</body>
+</html>

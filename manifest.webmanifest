@@ -1,0 +1,20 @@
+{
+  "background_color": "#f6f3ec",
+  "description": "아이패드로 찍고 포토프린터로 바로 출력하는 인생네컷 웹앱. 사진은 기기 안에서만 처리됩니다.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "ko",
+  "name": "오늘의 네컷 — 아이패드 인생네컷",
+  "orientation": "any",
+  "scope": ".",
+  "short_name": "오늘의 네컷",
+  "start_url": ".",
+  "theme_color": "#f6f3ec"
+}
