@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ec">
+<meta name="description" content="오늘의 네컷 관리자 설정">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="오늘의 네컷 관리자">
+<title>관리자 설정 — 오늘의 네컷</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root{
+    --bg:#f6f3ec;
+    --panel:#fffdf8;
+    --ink:#20211f;
+    --muted:#6d6a61;
+    --line:#e3ddd0;
+    --accent:#d9481c;
+    --accent-ink:#ffffff;
+    --accent-soft:#fbe9e2;
+    --ok:#1f6f5b;
+    --error:#b3261e;
+    --radius:20px;
+    --shadow:0 10px 30px rgba(60,50,30,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    font-size:17px;
+    line-height:1.45;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  [hidden]{display:none !important}
+
+  .app{max-width:860px;margin:0 auto;padding:22px 20px 44px}
+  header{margin-bottom:18px}
+  h1{font-size:34px;line-height:1.1;margin:0;letter-spacing:-.02em}
+  h1 .cut{color:var(--accent)}
+  .subtitle{margin:6px 0 0;color:var(--muted);font-size:16px}
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:22px;
+  }
+  .panel h2{font-size:22px;margin:0 0 8px;letter-spacing:-.01em}
+  .panel h3{font-size:17px;margin:24px 0 10px}
+  .panel h3:first-of-type{margin-top:0}
+  .note{margin:0;color:var(--muted);font-size:15px}
+  .field-label{display:block;font-size:17px;font-weight:700;margin:0 0 10px}
+  .text-input,.password-input{
+    width:100%;min-height:60px;border:1px solid var(--line);border-radius:14px;
+    padding:13px 16px;font-size:19px;background:#fff;
+  }
+  .password-input{text-align:center;letter-spacing:.35em;font-size:24px}
+  .btn{
+    border:1px solid var(--line);background:#fff;border-radius:14px;
+    min-height:58px;padding:12px 20px;font-size:17px;font-weight:700;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.big{width:100%;min-height:68px;font-size:20px;border-radius:16px;margin-top:16px}
+  .status{min-height:26px;margin:14px 2px 0;font-size:16px;color:var(--muted)}
+  .status.error{color:var(--error);font-weight:700}
+  .status.ok{color:var(--ok);font-weight:700}
+
+  .lock-panel{max-width:520px;margin:8vh auto 0}
+  .lock-panel .note{margin-bottom:18px}
+
+  .font-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .font-btn{
+    border:1px solid var(--line);background:#fff;border-radius:14px;min-height:76px;
+    padding:10px 12px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px;
+  }
+  .font-btn .sample{font-size:22px;line-height:1.25;white-space:nowrap;overflow:hidden}
+  .font-btn .font-name{
+    font-size:13px;color:var(--muted);font-weight:600;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;
+  }
+  .font-btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+
+  .size-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .size-head h3{margin-bottom:10px}
+  .size-value{
+    flex:none;background:var(--accent-soft);color:var(--accent);border-radius:999px;
+    padding:6px 14px;font-size:17px;font-weight:800;min-width:78px;text-align:center;
+  }
+  input[type="range"]{width:100%;height:44px;accent-color:var(--accent);margin:0}
+  .range-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin-top:-4px}
+
+  .preview{
+    margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:16px;
+    min-height:168px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:8px;padding:22px 18px;text-align:center;overflow:hidden;
+  }
+  .preview-caption{line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+  .preview-caption.empty{color:#aaa294;font-size:20px !important;font-weight:600 !important}
+  .preview-date{color:#8a8578;line-height:1.2}
+  .preview-note{margin:8px 2px 0;color:var(--muted);font-size:14px}
+
+  .actions{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;margin-top:26px}
+  .actions .btn{min-height:64px;font-size:18px}
+  .sub-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .sub-actions .btn{flex:1 1 200px}
+  footer{margin-top:22px;color:var(--muted);font-size:14px;text-align:center}
+
+  @media (max-width:620px){
+    .app{padding:16px 12px 34px}
+    h1{font-size:29px}
+    .panel{padding:18px 16px}
+    .actions{grid-template-columns:1fr}
+    .lock-panel{margin-top:4vh}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>오늘의 <span class="cut">네컷</span> 관리자</h1>
+    <p class="subtitle">아래 문구와 글꼴, 글씨 크기를 설정합니다.</p>
+  </header>
+
+  <section class="panel lock-panel" id="lock-panel" aria-labelledby="lock-title">
+    <h2 id="lock-title">비밀번호 입력</h2>
+    <p class="note">관리자 설정을 열려면 비밀번호를 입력해 주세요.</p>
+    <form id="lock-form">
+      <label class="field-label" for="password">비밀번호</label>
+      <input class="password-input" id="password" type="password" inputmode="numeric"
+             pattern="[0-9]*" autocomplete="current-password" aria-describedby="lock-status">
+      <button class="btn primary big" type="submit">설정 열기</button>
+      <p class="status" id="lock-status" role="status" aria-live="polite"></p>
+    </form>
+    <div class="sub-actions">
+      <a class="btn" href="index.html">웹앱으로 돌아가기</a>
+    </div>
+  </section>
+
+  <main class="panel" id="settings-panel" aria-labelledby="settings-title" hidden>
+    <h2 id="settings-title">문구 설정</h2>
+    <p class="note">저장한 설정은 이 아이패드의 웹앱에 반영됩니다.</p>
+
+    <h3><label for="caption">아래 문구</label></h3>
+    <input class="text-input" id="caption" type="text" maxlength="20"
+           placeholder="예: 오늘의 우리" aria-label="네컷 아래에 들어갈 문구">
+
+    <h3>문구 글꼴</h3>
+    <div class="font-grid" id="font-options" role="group" aria-label="문구 글꼴 선택"></div>
+
+    <div class="size-head">
+      <h3><label for="caption-size">글씨 크기</label></h3>
+      <output class="size-value" id="caption-size-value" for="caption-size">100%</output>
+    </div>
+    <input id="caption-size" type="range" min="60" max="160" step="5" value="100"
+           aria-label="아래 문구 글씨 크기">
+    <div class="range-labels" aria-hidden="true"><span>60%</span><span>100%</span><span>160%</span></div>
+
+    <h3>미리보기</h3>
+    <div class="preview" aria-label="문구 미리보기">
+      <div class="preview-caption" id="preview-caption">오늘의 우리</div>
+      <div class="preview-date" id="preview-date"></div>
+    </div>
+    <p class="preview-note">실제 네컷 아래쪽에 들어가는 문구와 날짜의 느낌입니다.</p>
+
+    <div class="actions">
+      <button class="btn primary" id="btn-save" type="button">저장</button>
+      <button class="btn" id="btn-reset" type="button">기본값으로 되돌리기</button>
+    </div>
+    <p class="status" id="settings-status" role="status" aria-live="polite"></p>
+
+    <div class="sub-actions">
+      <a class="btn" href="index.html">웹앱으로 돌아가기</a>
+      <button class="btn" id="btn-lock" type="button">잠그기</button>
+    </div>
+  </main>
+
+  <footer>설정은 이 기기의 브라우저에만 저장됩니다.</footer>
+</div>
+
+<script>
+"use strict";
+const ADMIN_SETTINGS_KEY = "todayFourCutAdminSettings.v1";
+const ADMIN_SESSION_KEY = "todayFourCutAdminUnlocked.v1";
+const ADMIN_PASSWORD_HASH = "0af84f2b879deae6c0f469146bce5f565ab510edd198b51e146d15ea8a1d9e47";
+const DEFAULT_SETTINGS = { caption:"오늘의 우리", fontId:"gothic", captionSizePercent:100 };
+const FONTS = [
+  { id:"gothic",   name:"기본 고딕", weight:700, dateWeight:500,
+    stack:"-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" },
+  { id:"round",    name:"둥근 글씨", weight:700, dateWeight:600,
+    stack:"ui-rounded,'SF Pro Rounded','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" },
+  { id:"myeongjo", name:"명조",     weight:700, dateWeight:500,
+    stack:"'Apple Myungjo','Nanum Myeongjo','Batang','Malgun Gothic',serif" },
+  { id:"hand",     name:"손글씨",   weight:700, dateWeight:600,
+    stack:"'Nanum Pen Script','Nanum Brush Script','Apple SD Gothic Neo','Malgun Gothic',cursive" },
+  { id:"bold",     name:"굵은 제목", weight:900, dateWeight:800,
+    stack:"'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" },
+];
+
+const $ = (id) => document.getElementById(id);
+let selectedFont = FONTS[0];
+
+function setStatus(id, message, type){
+  const el = $(id);
+  el.textContent = message || "";
+  el.className = "status" + (type ? " " + type : "");
+}
+function loadSettings(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(ADMIN_SETTINGS_KEY) || "null");
+    if(!saved || typeof saved !== "object") return {...DEFAULT_SETTINGS};
+    const percent = Number(saved.captionSizePercent);
+    return {
+      caption: typeof saved.caption === "string" ? saved.caption.slice(0,20) : DEFAULT_SETTINGS.caption,
+      fontId: FONTS.some(font => font.id === saved.fontId) ? saved.fontId : DEFAULT_SETTINGS.fontId,
+      captionSizePercent: Number.isFinite(percent)
+        ? Math.min(160, Math.max(60, Math.round(percent)))
+        : DEFAULT_SETTINGS.captionSizePercent,
+    };
+  }catch(e){
+    return {...DEFAULT_SETTINGS};
+  }
+}
+function todayText(){
+  const t = new Date();
+  return t.getFullYear()+"."+String(t.getMonth()+1).padStart(2,"0")+"."+String(t.getDate()).padStart(2,"0");
+}
+function updatePreview(){
+  const caption = $("caption").value.trim();
+  const percent = Number($("caption-size").value);
+  const scale = percent / 100;
+  const dateScale = 1 + (scale - 1) * 0.5;
+  const previewCaption = $("preview-caption");
+  const previewDate = $("preview-date");
+
+  $("caption-size-value").textContent = percent + "%";
+  previewCaption.textContent = caption || "(문구 없음)";
+  previewCaption.classList.toggle("empty", !caption);
+  previewCaption.style.fontFamily = selectedFont.stack;
+  previewCaption.style.fontWeight = String(selectedFont.weight);
+  previewCaption.style.fontSize = Math.round(36 * scale) + "px";
+  previewDate.textContent = todayText();
+  previewDate.style.fontFamily = selectedFont.stack;
+  previewDate.style.fontWeight = String(selectedFont.dateWeight);
+  previewDate.style.fontSize = Math.round(24 * dateScale) + "px";
+  $("caption").style.fontFamily = selectedFont.stack;
+  $("caption").style.fontWeight = String(selectedFont.weight);
+}
+function applySettings(settings){
+  $("caption").value = settings.caption;
+  $("caption-size").value = String(settings.captionSizePercent);
+  selectedFont = FONTS.find(font => font.id === settings.fontId) || FONTS[0];
+  document.querySelectorAll(".font-btn").forEach(btn=>{
+    btn.setAttribute("aria-pressed", String(btn.dataset.fontId === selectedFont.id));
+  });
+  updatePreview();
+}
+function showSettings(){
+  $("lock-panel").hidden = true;
+  $("settings-panel").hidden = false;
+  applySettings(loadSettings());
+}
+function showLock(){
+  $("settings-panel").hidden = true;
+  $("lock-panel").hidden = false;
+  $("password").value = "";
+  setStatus("lock-status", "");
+  $("password").focus();
+}
+async function sha256Hex(text){
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,"0")).join("");
+}
+
+FONTS.forEach(font=>{
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "font-btn";
+  btn.dataset.fontId = font.id;
+  btn.setAttribute("aria-pressed", String(font.id === DEFAULT_SETTINGS.fontId));
+  btn.setAttribute("aria-label", "문구 글꼴 " + font.name);
+  const sample = document.createElement("span");
+  sample.className = "sample";
+  sample.textContent = "오늘의 우리";
+  sample.style.fontFamily = font.stack;
+  sample.style.fontWeight = String(font.weight);
+  const name = document.createElement("span");
+  name.className = "font-name";
+  name.textContent = font.name;
+  btn.appendChild(sample);
+  btn.appendChild(name);
+  btn.addEventListener("click", ()=>{
+    selectedFont = font;
+    document.querySelectorAll(".font-btn").forEach(x=>{
+      x.setAttribute("aria-pressed", String(x === btn));
+    });
+    updatePreview();
+    setStatus("settings-status", "");
+  });
+  $("font-options").appendChild(btn);
+});
+
+$("lock-form").addEventListener("submit", async (event)=>{
+  event.preventDefault();
+  if(!window.crypto || !crypto.subtle){
+    setStatus("lock-status", "보안 연결(HTTPS)에서만 관리자 페이지를 열 수 있어요.", "error");
+    return;
+  }
+  try{
+    const hash = await sha256Hex($("password").value);
+    if(hash === ADMIN_PASSWORD_HASH){
+      sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+      $("password").value = "";
+      setStatus("lock-status", "");
+      showSettings();
+    }else{
+      setStatus("lock-status", "비밀번호가 맞지 않아요. 다시 입력해 주세요.", "error");
+      $("password").select();
+    }
+  }catch(e){
+    setStatus("lock-status", "비밀번호를 확인하지 못했어요. 다시 시도해 주세요.", "error");
+  }
+});
+$("caption").addEventListener("input", ()=>{
+  updatePreview();
+  setStatus("settings-status", "");
+});
+$("caption-size").addEventListener("input", ()=>{
+  updatePreview();
+  setStatus("settings-status", "");
+});
+$("btn-save").addEventListener("click", ()=>{
+  const settings = {
+    caption: $("caption").value.slice(0,20),
+    fontId: selectedFont.id,
+    captionSizePercent: Number($("caption-size").value),
+  };
+  try{
+    localStorage.setItem(ADMIN_SETTINGS_KEY, JSON.stringify(settings));
+    setStatus("settings-status", "저장했어요. 웹앱으로 돌아가면 새 문구가 반영됩니다.", "ok");
+  }catch(e){
+    setStatus("settings-status", "저장하지 못했어요. 브라우저 저장 공간 설정을 확인해 주세요.", "error");
+  }
+});
+$("btn-reset").addEventListener("click", ()=>{
+  try{
+    localStorage.removeItem(ADMIN_SETTINGS_KEY);
+    applySettings({...DEFAULT_SETTINGS});
+    setStatus("settings-status", "기본값으로 되돌렸어요.", "ok");
+  }catch(e){
+    setStatus("settings-status", "기본값으로 되돌리지 못했어요.", "error");
+  }
+});
+$("btn-lock").addEventListener("click", ()=>{
+  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  showLock();
+});
+
+if(sessionStorage.getItem(ADMIN_SESSION_KEY) === "1"){
+  showSettings();
+}else{
+  showLock();
+}
+</script>
+</body>
+</html>

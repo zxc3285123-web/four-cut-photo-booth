@@ -186,24 +186,12 @@
   .swatch[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
   .swatch-label{font-size:13px;color:var(--muted);text-align:center;margin-top:4px}
   .swatch-item{display:flex;flex-direction:column;align-items:center}
-  .text-input{
-    width:100%;min-height:56px;border:1px solid var(--line);border-radius:14px;
-    padding:12px 16px;font-size:18px;background:#fff;
-  }
   .segmented{display:flex;background:#efe9db;border-radius:14px;padding:4px;gap:4px}
   .segmented button{
     flex:1;border:none;background:transparent;border-radius:10px;
     min-height:48px;font-size:16px;font-weight:700;color:var(--muted);padding:8px 4px;
   }
   .segmented button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(60,50,30,.14)}
-  .font-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px}
-  .font-btn{
-    border:1px solid var(--line);background:#fff;border-radius:14px;min-height:72px;
-    padding:10px 12px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px;
-  }
-  .font-btn .sample{font-size:21px;line-height:1.25;white-space:nowrap;overflow:hidden}
-  .font-btn .font-name{font-size:13px;color:var(--muted);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;font-weight:600}
-  .font-btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
   .switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}
   .switch-row .label{font-size:17px;font-weight:600}
   .switch{
@@ -230,6 +218,7 @@
   .actions .btn.print{grid-column:1/-1;background:var(--ink);border-color:var(--ink);color:#fff;font-size:20px}
 
   footer{margin-top:22px;color:var(--muted);font-size:14px;text-align:center}
+  .admin-link{display:inline-block;margin-top:10px;padding:8px 14px;color:var(--muted);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
@@ -338,7 +327,7 @@
 
       <div class="timer-setting">
         <h3>자동 촬영 타이머</h3>
-        <p class="timer-note" id="timer-note">촬영을 시작하면 10초에 한 장씩 총 일곱 장을 자동으로 찍어요. 그중 마음에 드는 네 장을 골라 네컷을 만들어요.</p>
+        <p class="timer-note" id="timer-note">촬영을 시작하면 8초에 한 장씩 총 일곱 장을 자동으로 찍어요. 그중 마음에 드는 네 장을 골라 네컷을 만들어요.</p>
       </div>
 
       <div class="camera-controls">
@@ -384,11 +373,6 @@
       <h3>프레임 색상</h3>
       <div class="swatches" id="swatches" role="group" aria-label="프레임 색상 선택"></div>
 
-      <h3>아래 문구</h3>
-      <input class="text-input" id="caption" type="text" value="오늘의 우리" maxlength="20"
-             placeholder="예: 오늘의 우리" aria-label="네컷 아래에 들어갈 문구">
-      <h3>문구 글꼴</h3>
-      <div class="font-grid" id="font-options" role="group" aria-label="문구 글꼴 선택"></div>
       <div class="switch-row">
         <span class="label" id="date-label">날짜 표시</span>
         <button class="switch" id="btn-date" type="button" aria-pressed="true" aria-labelledby="date-label"></button>
@@ -417,7 +401,10 @@
     </section>
   </main>
 
-  <footer>찍은 사진은 서버로 전송되지 않고 이 아이패드 안에서만 처리됩니다. 저장·공유·출력은 직접 누를 때만 이뤄져요.</footer>
+  <footer>
+    찍은 사진은 서버로 전송되지 않고 이 아이패드 안에서만 처리됩니다. 저장·공유·출력은 직접 누를 때만 이뤄져요.
+    <br><a class="admin-link" href="admin.html">관리자</a>
+  </footer>
 </div>
 
 <!-- 인쇄 전용 영역 -->
@@ -450,6 +437,26 @@ const FONTS = [
     stack:"'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" },
 ];
 
+const ADMIN_SETTINGS_KEY = "todayFourCutAdminSettings.v1";
+const DEFAULT_ADMIN_SETTINGS = { caption:"오늘의 우리", fontId:"gothic", captionSizePercent:100 };
+function loadAdminSettings(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(ADMIN_SETTINGS_KEY) || "null");
+    if(!saved || typeof saved !== "object") return {...DEFAULT_ADMIN_SETTINGS};
+    const percent = Number(saved.captionSizePercent);
+    return {
+      caption: typeof saved.caption === "string" ? saved.caption.slice(0,20) : DEFAULT_ADMIN_SETTINGS.caption,
+      fontId: FONTS.some(font => font.id === saved.fontId) ? saved.fontId : DEFAULT_ADMIN_SETTINGS.fontId,
+      captionSizePercent: Number.isFinite(percent)
+        ? Math.min(160, Math.max(60, Math.round(percent)))
+        : DEFAULT_ADMIN_SETTINGS.captionSizePercent,
+    };
+  }catch(e){
+    return {...DEFAULT_ADMIN_SETTINGS};
+  }
+}
+const adminSettings = loadAdminSettings();
+
 const FRAMES = [
   { id:"white",    name:"흰색",   bg:"#ffffff", text:"#26241f", sub:"#8a8578", slot:"#f1ede2", slotText:"#b7b0a0" },
   { id:"black",    name:"검정",   bg:"#191919", text:"#ffffff", sub:"#b9b9b9", slot:"#2b2b2b", slotText:"#7d7d7d" },
@@ -469,7 +476,10 @@ const state = {
   stream:null, facing:"user", mirror:true, sound:false,
   shooting:false, pool:[], selected:[], nextPhotoId:1,
   frame:FRAMES[0], filter:"original", showDate:true,
-  shape:"strip", font:FONTS[0], timerSec:10, shootToken:0,
+  shape:"strip", caption:adminSettings.caption,
+  font:FONTS.find(font => font.id === adminSettings.fontId) || FONTS[0],
+  captionSizePercent:adminSettings.captionSizePercent,
+  timerSec:8, shootToken:0,
   printLayout:"postcard", audioCtx:null,
 };
 const filteredCache = new Map();
@@ -561,6 +571,17 @@ function todayText(){
   const t = new Date();
   return t.getFullYear()+"."+String(t.getMonth()+1).padStart(2,"0")+"."+String(t.getDate()).padStart(2,"0");
 }
+function drawFittedText(ctx, text, x, y, maxWidth, weight, size, stack){
+  let fittedSize = size;
+  ctx.font = weight+" "+fittedSize+"px "+stack;
+  const measured = ctx.measureText(text).width;
+  if(measured > maxWidth && measured > 0){
+    fittedSize = Math.max(20, Math.floor(size * maxWidth / measured));
+    ctx.font = weight+" "+fittedSize+"px "+stack;
+  }
+  ctx.fillText(text, x, y, maxWidth);
+  return fittedSize;
+}
 function renderStrip(){
   const L = layout(), f = state.frame, font = state.font;
   if(stripCanvas.width !== L.w || stripCanvas.height !== L.h){
@@ -585,27 +606,33 @@ function renderStrip(){
       ctx.fillText(String(i+1), r.x+r.w/2, r.y+r.h/2+6);
     }
   }
-  const caption = $("caption").value.trim();
+  const caption = state.caption.trim();
   const last = slotRect(3);
   const footerTop = last.y + last.h;
   const footerH = L.h - footerTop;
   const centerY = footerTop + footerH/2;
   const maxTextW = L.w - L.padX*2;
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const captionScale = state.captionSizePercent / 100;
+  const dateScale = 1 + (captionScale - 1) * 0.5;
   if(caption && state.showDate){
+    const captionSize = Math.round(L.captionSize * captionScale);
+    const dateSize = Math.round(L.dateSize * dateScale);
     ctx.fillStyle = f.text;
-    ctx.font = font.weight+" "+L.captionSize+"px "+font.stack;
-    ctx.fillText(caption, L.w/2, centerY-L.captionSize*0.62, maxTextW);
+    drawFittedText(ctx, caption, L.w/2, centerY-captionSize*0.62, maxTextW,
+      font.weight, captionSize, font.stack);
     ctx.fillStyle = f.sub;
-    ctx.font = font.dateWeight+" "+L.dateSize+"px "+font.stack;
-    ctx.fillText(todayText(), L.w/2, centerY+L.dateSize*0.95);
+    ctx.font = font.dateWeight+" "+dateSize+"px "+font.stack;
+    ctx.fillText(todayText(), L.w/2, centerY+dateSize*0.95);
   }else if(caption){
+    const captionSize = Math.round(L.captionOnlySize * captionScale);
     ctx.fillStyle = f.text;
-    ctx.font = font.weight+" "+L.captionOnlySize+"px "+font.stack;
-    ctx.fillText(caption, L.w/2, centerY, maxTextW);
+    drawFittedText(ctx, caption, L.w/2, centerY, maxTextW,
+      font.weight, captionSize, font.stack);
   }else if(state.showDate){
+    const dateSize = Math.round(L.dateOnlySize * dateScale);
     ctx.fillStyle = f.sub;
-    ctx.font = font.dateWeight+" "+L.dateOnlySize+"px "+font.stack;
+    ctx.font = font.dateWeight+" "+dateSize+"px "+font.stack;
     ctx.fillText(todayText(), L.w/2, centerY);
   }
 }
@@ -678,7 +705,7 @@ function renderPick(){
   $("pick-note").textContent = state.pool.length < 4
     ? "사진이 "+state.pool.length+"장뿐이라 네 장을 고를 수 없어요. 처음부터 다시 촬영하거나, 사진 4장 이상을 불러와 주세요."
     : isComplete()
-      ? "네 장 다 골랐어요! 오른쪽에서 프레임과 문구를 꾸미고 저장·출력해 주세요."
+      ? "네 장 다 골랐어요! 오른쪽에서 프레임을 꾸미고 저장·출력해 주세요."
       : "사진을 누른 순서대로 네컷에 들어가요. 다시 누르면 선택이 풀리고 번호가 다시 매겨져요.";
   $("btn-clear-selection").disabled = state.shooting || !state.selected.length;
   $("btn-restart").disabled = state.shooting;
@@ -696,7 +723,7 @@ function toggleSelection(idx){
   }else{
     state.selected.push(idx);
     announce((idx+1)+"번째 사진을 "+state.selected.length+"번째로 골랐어요.");
-    if(isComplete()) setStatus("네 장 다 골랐어요! 프레임과 문구를 꾸미고 저장·출력해 주세요.","ok");
+    if(isComplete()) setStatus("네 장 다 골랐어요! 프레임을 꾸미고 저장·출력해 주세요.","ok");
   }
   refreshUI();
 }
@@ -745,7 +772,7 @@ async function startCamera(){
   video.style.filter = FILTER_CSS[state.filter];
   try{ await video.play(); }catch(e){/* 자동재생은 muted라 보통 통과 */}
   $("stage-placeholder").style.display = "none";
-  setStatus((state.facing==="user" ? "전면" : "후면")+" 카메라가 켜졌어요. 준비되면 ‘자동 촬영 시작’을 눌러 주세요. 10초에 한 장씩 총 일곱 장을 찍어요.","ok");
+  setStatus((state.facing==="user" ? "전면" : "후면")+" 카메라가 켜졌어요. 준비되면 ‘자동 촬영 시작’을 눌러 주세요. 8초에 한 장씩 총 일곱 장을 찍어요.","ok");
   updateShootButton();
   return true;
 }
@@ -833,7 +860,7 @@ async function shootAll(){
   state.pool = []; state.selected = []; filteredCache.clear();
   setShootingUI(true);
   refreshUI();
-  setStatus("10초에 한 장씩 총 일곱 장을 자동으로 찍어요. 포즈를 바꿔 보세요! 중단하려면 ‘촬영 중단’을 눌러 주세요.");
+  setStatus("8초에 한 장씩 총 일곱 장을 자동으로 찍어요. 포즈를 바꿔 보세요! 중단하려면 ‘촬영 중단’을 눌러 주세요.");
   let cancelled = false;
   try{
     for(let i=0;i<7;i++){
@@ -1045,7 +1072,6 @@ $("btn-restart").addEventListener("click", async ()=>{
   if(!state.stream && !(await startCamera())) return;
   shootAll();
 });
-$("caption").addEventListener("input", renderStrip);
 $("btn-date").addEventListener("click", ()=>{
   state.showDate = !state.showDate;
   $("btn-date").setAttribute("aria-pressed", String(state.showDate));
@@ -1087,29 +1113,14 @@ FRAMES.forEach((f, idx)=>{
   item.appendChild(btn); item.appendChild(label);
   $("swatches").appendChild(item);
 });
-/* 문구 글꼴 버튼 */
-FONTS.forEach((font, idx)=>{
-  const btn = document.createElement("button");
-  btn.type = "button"; btn.className = "font-btn";
-  btn.setAttribute("aria-pressed", String(idx===0));
-  btn.setAttribute("aria-label", "문구 글꼴 "+font.name);
-  const sample = document.createElement("span");
-  sample.className = "sample";
-  sample.textContent = "오늘의 우리";
-  sample.style.fontFamily = font.stack;
-  sample.style.fontWeight = String(font.weight);
-  const name = document.createElement("span");
-  name.className = "font-name"; name.textContent = font.name;
-  btn.appendChild(sample); btn.appendChild(name);
-  btn.addEventListener("click", ()=>{
-    state.font = font;
-    document.querySelectorAll(".font-btn").forEach(x=>x.setAttribute("aria-pressed","false"));
-    btn.setAttribute("aria-pressed","true");
-    $("caption").style.fontFamily = font.stack;
-    $("caption").style.fontWeight = String(font.weight);
-    renderStrip();
-  });
-  $("font-options").appendChild(btn);
+/* 관리자 페이지에서 저장하면 열린 웹앱에도 바로 반영 */
+window.addEventListener("storage", (event)=>{
+  if(event.key !== ADMIN_SETTINGS_KEY) return;
+  const settings = loadAdminSettings();
+  state.caption = settings.caption;
+  state.font = FONTS.find(font => font.id === settings.fontId) || FONTS[0];
+  state.captionSizePercent = settings.captionSizePercent;
+  renderStrip();
 });
 
 /* ================= 시작 ================= */
