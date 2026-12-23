@@ -13,6 +13,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Hi+Melody&family=Jua&family=Nanum+Brush+Script&family=Nanum+Pen+Script&family=Poor+Story&display=swap">
 <style>
   :root{
     --bg:#f6f3ec;
@@ -222,6 +225,26 @@ const FONTS = [
     stack:"'Nanum Pen Script','Nanum Brush Script','Apple SD Gothic Neo','Malgun Gothic',cursive" },
   { id:"bold",     name:"굵은 제목", weight:900, dateWeight:800,
     stack:"'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" },
+  { id:"jua",      name:"주아",     weight:400, dateWeight:400, webFamily:"Jua",
+    stack:"'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif" },
+  { id:"dohyeon",  name:"도현",     weight:400, dateWeight:400, webFamily:"Do Hyeon",
+    stack:"'Do Hyeon','Apple SD Gothic Neo','Malgun Gothic',sans-serif" },
+  { id:"blackhan", name:"검은고딕", weight:400, dateWeight:400, webFamily:"Black Han Sans",
+    stack:"'Black Han Sans','Apple SD Gothic Neo','Malgun Gothic',sans-serif" },
+  { id:"gaegu",    name:"개구",     weight:700, dateWeight:400, webFamily:"Gaegu", scale:1.1,
+    stack:"'Gaegu','Apple SD Gothic Neo','Malgun Gothic',cursive" },
+  { id:"nanumpen", name:"나눔펜",   weight:400, dateWeight:400, webFamily:"Nanum Pen Script", scale:1.35,
+    stack:"'Nanum Pen Script','Apple SD Gothic Neo','Malgun Gothic',cursive" },
+  { id:"nanumbrush", name:"나눔붓", weight:400, dateWeight:400, webFamily:"Nanum Brush Script", scale:1.25,
+    stack:"'Nanum Brush Script','Apple SD Gothic Neo','Malgun Gothic',cursive" },
+  { id:"gowundodum", name:"고운돋움", weight:400, dateWeight:400, webFamily:"Gowun Dodum",
+    stack:"'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif" },
+  { id:"gowunbatang", name:"고운바탕", weight:700, dateWeight:400, webFamily:"Gowun Batang",
+    stack:"'Gowun Batang','Apple Myungjo','Batang',serif" },
+  { id:"poorstory", name:"푸어스토리", weight:400, dateWeight:400, webFamily:"Poor Story", scale:1.15,
+    stack:"'Poor Story','Apple SD Gothic Neo','Malgun Gothic',cursive" },
+  { id:"himelody", name:"하이멜로디", weight:400, dateWeight:400, webFamily:"Hi Melody", scale:1.2,
+    stack:"'Hi Melody','Apple SD Gothic Neo','Malgun Gothic',cursive" },
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -256,8 +279,8 @@ function todayText(){
 function updatePreview(){
   const caption = $("caption").value.trim();
   const percent = Number($("caption-size").value);
-  const scale = percent / 100;
-  const dateScale = 1 + (scale - 1) * 0.5;
+  const scale = percent / 100 * (selectedFont.scale || 1);
+  const dateScale = (1 + (percent / 100 - 1) * 0.5) * (selectedFont.scale || 1);
   const previewCaption = $("preview-caption");
   const previewDate = $("preview-date");
 

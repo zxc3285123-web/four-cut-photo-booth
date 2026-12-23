@@ -13,6 +13,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Hi+Melody&family=Jua&family=Nanum+Brush+Script&family=Nanum+Pen+Script&family=Poor+Story&display=swap">
 <style>
   :root{
     --bg:#f6f3ec;
@@ -462,6 +465,26 @@ const FONTS = [
     stack:"'Nanum Pen Script','Nanum Brush Script','Apple SD Gothic Neo','Malgun Gothic',cursive" },
   { id:"bold",     name:"굵은 제목", weight:900, dateWeight:800,
     stack:"'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" },
+  { id:"jua",      name:"주아",     weight:400, dateWeight:400, webFamily:"Jua",
+    stack:"'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif" },
+  { id:"dohyeon",  name:"도현",     weight:400, dateWeight:400, webFamily:"Do Hyeon",
+    stack:"'Do Hyeon','Apple SD Gothic Neo','Malgun Gothic',sans-serif" },
+  { id:"blackhan", name:"검은고딕", weight:400, dateWeight:400, webFamily:"Black Han Sans",
+    stack:"'Black Han Sans','Apple SD Gothic Neo','Malgun Gothic',sans-serif" },
+  { id:"gaegu",    name:"개구",     weight:700, dateWeight:400, webFamily:"Gaegu", scale:1.1,
+    stack:"'Gaegu','Apple SD Gothic Neo','Malgun Gothic',cursive" },
+  { id:"nanumpen", name:"나눔펜",   weight:400, dateWeight:400, webFamily:"Nanum Pen Script", scale:1.35,
+    stack:"'Nanum Pen Script','Apple SD Gothic Neo','Malgun Gothic',cursive" },
+  { id:"nanumbrush", name:"나눔붓", weight:400, dateWeight:400, webFamily:"Nanum Brush Script", scale:1.25,
+    stack:"'Nanum Brush Script','Apple SD Gothic Neo','Malgun Gothic',cursive" },
+  { id:"gowundodum", name:"고운돋움", weight:400, dateWeight:400, webFamily:"Gowun Dodum",
+    stack:"'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif" },
+  { id:"gowunbatang", name:"고운바탕", weight:700, dateWeight:400, webFamily:"Gowun Batang",
+    stack:"'Gowun Batang','Apple Myungjo','Batang',serif" },
+  { id:"poorstory", name:"푸어스토리", weight:400, dateWeight:400, webFamily:"Poor Story", scale:1.15,
+    stack:"'Poor Story','Apple SD Gothic Neo','Malgun Gothic',cursive" },
+  { id:"himelody", name:"하이멜로디", weight:400, dateWeight:400, webFamily:"Hi Melody", scale:1.2,
+    stack:"'Hi Melody','Apple SD Gothic Neo','Malgun Gothic',cursive" },
 ];
 
 const ADMIN_SETTINGS_KEY = "todayFourCutAdminSettings.v1";
@@ -602,6 +625,31 @@ function todayText(){
   const t = new Date();
   return t.getFullYear()+"."+String(t.getMonth()+1).padStart(2,"0")+"."+String(t.getDate()).padStart(2,"0");
 }
+/* 웹폰트 글꼴은 로드가 끝나기 전에 캔버스를 그리면 기본 글꼴로 나옵니다.
+   선택 글꼴 로드를 기다렸다가 다시 그리고, 인쇄·저장 이미지도 로드 후 만듭니다. */
+const fontLoadCache = new Map();
+function ensureSelectedFontLoaded(){
+  const font = state.font;
+  if(!font.webFamily || !document.fonts || !document.fonts.load)
+    return Promise.resolve(true);
+  const text = (state.caption || "") + " " + todayText() + " 오늘의 우리 0123456789";
+  const key = font.id + "|" + text;
+  if(fontLoadCache.has(key)) return fontLoadCache.get(key);
+  const weights = [...new Set([font.weight, font.dateWeight])];
+  const promise = Promise.all(weights.map(w =>
+    document.fonts.load(w + ' 40px "' + font.webFamily + '"', text)
+  )).then(()=>true).catch(()=>false);
+  fontLoadCache.set(key, promise);
+  return promise;
+}
+function redrawWhenFontReady(){
+  const fontId = state.font.id;
+  ensureSelectedFontLoaded().then(()=>{
+    if(state.font.id !== fontId) return;
+    renderStrip();
+    updateOverlayPreview();
+  });
+}
 function drawFittedText(ctx, text, x, y, maxWidth, weight, size, stack){
   let fittedSize = size;
   ctx.font = weight+" "+fittedSize+"px "+stack;
@@ -644,7 +692,7 @@ function renderStrip(){
   const centerY = footerTop + footerH/2;
   const maxTextW = L.w - L.padX*2;
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  const captionScale = state.captionSizePercent / 100;
+  const captionScale = state.captionSizePercent / 100 * (font.scale || 1);
   const dateScale = 1 + (captionScale - 1) * 0.5;
   if(caption && state.showDate){
     const captionSize = Math.round(L.captionSize * captionScale);
@@ -998,7 +1046,8 @@ function requireComplete(){
   announce("네 장을 골라 주세요.");
   return false;
 }
-function stripBlob(){
+async function stripBlob(){
+  await ensureSelectedFontLoaded();
   renderStrip();
   return new Promise(res=>stripCanvas.toBlob(res,"image/png"));
 }
@@ -1106,6 +1155,7 @@ function canvasToPngBlob(canvas){
   });
 }
 async function makePrintImageBlob(){
+  await ensureSelectedFontLoaded();
   return canvasToPngBlob(composePrintCanvas());
 }
 /* 인쇄용 PNG 이미지를 미리 만들어 인쇄 전용 영역에 넣어 두고,
@@ -1429,12 +1479,14 @@ window.addEventListener("storage", (event)=>{
   state.autoPrint = settings.autoPrint;
   if(!state.autoPrint) cancelAutoPrint();
   renderStrip();
+  redrawWhenFontReady();
   schedulePrintImagePreparation();
 });
 
 /* ================= 시작 ================= */
 setPrintLayout("postcard");
 refreshUI();
+redrawWhenFontReady();
 if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
   $("placeholder-text").innerHTML = "이 브라우저에서는 카메라를 쓸 수 없어요.<br><strong>사진 불러오기</strong>로 사진을 골라 주세요.";
 }
