@@ -419,7 +419,7 @@
   </main>
 
   <footer>
-    찍은 사진은 서버로 전송되지 않고 이 아이패드 안에서만 처리됩니다. 출력하기를 누르면 프린트 창이 바로 열립니다. 공유 창이 뜨면 그 안에서 프린트를 눌러 주세요. 주소·날짜 없이 크게 출력됩니다.
+    찍은 사진은 서버로 전송되지 않고 이 아이패드 안에서만 처리됩니다. 출력하기를 누르면 프린트 창이 바로 열립니다. 크게 출력됩니다.
     <br><a class="admin-link" href="admin.html">관리자</a>
   </footer>
 </div>
@@ -427,7 +427,7 @@
 <div class="print-overlay" id="print-overlay" hidden>
   <section class="print-dialog" role="dialog" aria-modal="true" aria-labelledby="print-overlay-title" aria-describedby="print-overlay-desc">
     <h2 id="print-overlay-title">네컷 완성!</h2>
-    <p id="print-overlay-desc">출력하기를 누르면 프린트 창이 열려요.<br>공유 창에서 <strong>프린트</strong>를 눌러 주세요.</p>
+    <p id="print-overlay-desc">출력하기를 누르면 프린트 창이 바로 열려요.<br>프린터와 용지를 골라 출력해 주세요.</p>
     <div class="overlay-preview-wrap">
       <canvas id="overlay-preview" width="300" height="900" aria-label="완성한 네컷 미리보기"></canvas>
     </div>
@@ -510,7 +510,7 @@ const state = {
   autoPrint:adminSettings.autoPrint, autoPrintTimer:null, autoPrintToken:0,
   timerSec:8, shootToken:0,
   printLayout:"postcard", audioCtx:null,
-  printStatus:"idle", printBlob:null, printFile:null, printUrl:null, printSignature:null,
+  printStatus:"idle", printBlob:null, printUrl:null, printSignature:null,
   printGeneration:0, printPromise:null,
 };
 const filteredCache = new Map();
@@ -738,7 +738,7 @@ function renderPick(){
     ? "사진이 "+state.pool.length+"장뿐이라 네 장을 고를 수 없어요. 처음부터 다시 촬영하거나, 사진 4장 이상을 불러와 주세요."
     : isComplete()
       ? (state.autoPrint
-        ? "네 장 다 골랐어요! 잠시 뒤 출력 안내가 뜨면 ‘출력하기’를 눌러 주세요. 공유 창에서 프린트를 누르면 바로 출력할 수 있어요."
+        ? "네 장 다 골랐어요! 잠시 뒤 출력 안내가 뜨면 ‘출력하기’를 눌러 주세요. 프린트 창이 바로 열려요."
         : "네 장 다 골랐어요! 오른쪽에서 프레임을 꾸미고 저장·출력해 주세요.")
       : "사진을 누른 순서대로 네컷에 들어가요. 다시 누르면 선택이 풀리고 번호가 다시 매겨져요.";
   $("btn-clear-selection").disabled = state.shooting || !state.selected.length;
@@ -1045,23 +1045,23 @@ const PRINT_GUIDES = {
   "strip-postcard":
     "<strong>엽서 4×6 용지</strong>와 정확히 같은 비율의 인쇄용 이미지를 만들어요. "+
     "세로 네컷이 인생네컷 비율로 용지 높이에 꽉 차게 가운데에 들어가고, 좌우 빈 공간은 프레임 색상으로 채워집니다."+
-    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 프린트 창이 바로 열립니다. 공유 창이 뜨면 그 안에서 <strong>프린트</strong>를 눌러 주세요.</li>"+
+    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 프린트 창이 바로 열립니다.</li>"+
     "<li>프린터는 <strong>Canon SELPHY CP1300</strong>, 용지는 <strong>엽서</strong>로 골라 주세요.</li>"+
     "<li>이미지로 출력하므로 웹 주소·날짜는 나오지 않고, 용지에 꽉 차게 크게 나옵니다.</li></ul>",
   "strip-a4":
     "<strong>A4 용지</strong>와 정확히 같은 비율의 인쇄용 이미지를 만들어요. "+
     "세로 네컷이 인생네컷 비율로 용지 높이에 꽉 차게 가운데에 들어가고, 좌우 빈 공간은 프레임 색상으로 채워집니다."+
-    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 프린트 창이 바로 열립니다. 공유 창이 뜨면 그 안에서 <strong>프린트</strong>를 눌러 주세요.</li>"+
+    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 프린트 창이 바로 열립니다.</li>"+
     "<li>프린터와 <strong>A4</strong> 용지를 골라 주세요.</li>"+
     "<li>이미지로 출력하므로 웹 주소·날짜는 나오지 않고, 용지에 꽉 차게 크게 나옵니다.</li></ul>",
   "grid-postcard":
     "<strong>엽서 4×6 용지</strong>와 정확히 같은 비율의 인쇄용 이미지를 만들어요. 2×2 네컷이 용지 전체에 꽉 차게 들어갑니다."+
-    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 프린트 창이 바로 열립니다. 공유 창이 뜨면 그 안에서 <strong>프린트</strong>를 눌러 주세요.</li>"+
+    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 프린트 창이 바로 열립니다.</li>"+
     "<li>프린터는 <strong>Canon SELPHY CP1300</strong>, 용지는 <strong>엽서</strong>로 골라 주세요.</li>"+
     "<li>이미지로 출력하므로 웹 주소·날짜는 나오지 않고, 용지에 꽉 차게 크게 나옵니다.</li></ul>",
   "grid-a4":
     "<strong>A4 용지</strong>와 정확히 같은 비율의 인쇄용 이미지를 만들어요. 2×2 네컷이 용지 높이에 꽉 차게 가운데에 들어가고, 좌우 빈 공간은 프레임 색상으로 채워집니다."+
-    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 프린트 창이 바로 열립니다. 공유 창이 뜨면 그 안에서 <strong>프린트</strong>를 눌러 주세요.</li>"+
+    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 프린트 창이 바로 열립니다.</li>"+
     "<li>프린터와 <strong>A4</strong> 용지를 골라 주세요.</li>"+
     "<li>이미지로 출력하므로 웹 주소·날짜는 나오지 않고, 용지에 꽉 차게 크게 나옵니다.</li></ul>",
 };
@@ -1108,10 +1108,8 @@ function canvasToPngBlob(canvas){
 async function makePrintImageBlob(){
   return canvasToPngBlob(composePrintCanvas());
 }
-/* 인쇄용 PNG 이미지를 미리 만들어 두고, 출력하기를 누르면
-   1순위로 이미지 파일 공유 창을 열어 그 안에서 프린트를 고르게 합니다.
-   공유를 쓸 수 없거나 실패하면 완성본 페이지를 열지 않고
-   window.print()로 프린트 창을 바로 엽니다. */
+/* 인쇄용 PNG 이미지를 미리 만들어 인쇄 전용 영역에 넣어 두고,
+   출력하기를 누르면    window.print()로 프린트 창을 바로 엽니다. */
 function printImageSignature(){
   return JSON.stringify([
     state.selected.map(idx => state.pool[idx] ? state.pool[idx].id : null),
@@ -1143,7 +1141,7 @@ function updatePrintImageUi(){
   const status = $("print-status");
   const error = $("print-error");
   const ready = !state.shooting && isComplete() &&
-    state.printStatus === "ready" && !!state.printFile;
+    state.printStatus === "ready" && !!state.printUrl;
 
   button.disabled = !ready;
   button.textContent = state.printStatus === "generating" && isComplete()
@@ -1155,7 +1153,7 @@ function updatePrintImageUi(){
   status.className = "print-status" +
     (ready ? " ready" : state.printStatus === "error" && isComplete() ? " error" : "");
   status.textContent = ready
-    ? "출력 준비가 됐어요. 출력 버튼을 누르면 프린트 창이 바로 열립니다. 공유 창이 뜨면 그 안에서 프린트를 눌러 "+printTargetText()+"를 골라 출력해 주세요. 주소·날짜 없이 크게 나옵니다."
+    ? "출력 준비가 됐어요. 출력 버튼을 누르면 프린트 창이 바로 열립니다. "+printTargetText()+"를 골라 출력해 주세요."
     : state.printStatus === "generating" && isComplete()
       ? "인쇄용 이미지를 만드는 중이에요. 잠시만 기다려 주세요…"
       : state.printStatus === "error" && isComplete()
@@ -1174,7 +1172,7 @@ function updatePrintImageUi(){
       overlayButton.textContent = "출력하기";
       overlayStatus.className = "overlay-status";
       overlayStatus.textContent =
-        "출력하기를 누르면 프린트 창이 바로 열려요. 공유 창이 뜨면 프린트를 눌러 "+printTargetText()+"를 골라 주세요.";
+        "출력하기를 누르면 프린트 창이 바로 열려요. "+printTargetText()+"를 골라 주세요.";
     }else if(state.printStatus === "error" && isComplete()){
       overlayButton.disabled = false;
       overlayButton.textContent = "인쇄용 이미지 다시 만들기";
@@ -1195,7 +1193,6 @@ function clearPrintImage(){
   const sheetImg = $("print-sheet-img");
   if(sheetImg) sheetImg.removeAttribute("src");
   state.printBlob = null;
-  state.printFile = null;
   state.printUrl = null;
   state.printSignature = null;
   state.printPromise = null;
@@ -1221,7 +1218,6 @@ function schedulePrintImagePreparation(){
   const generation = ++state.printGeneration;
   if(state.printUrl) URL.revokeObjectURL(state.printUrl);
   state.printBlob = null;
-  state.printFile = null;
   state.printUrl = null;
   state.printSignature = signature;
   state.printStatus = "generating";
@@ -1232,7 +1228,6 @@ function schedulePrintImagePreparation(){
       const blob = await makePrintImageBlob();
       if(generation !== state.printGeneration) return false;
       state.printBlob = blob;
-      state.printFile = new File([blob], "오늘의네컷-인쇄용.png", {type:"image/png"});
       state.printUrl = URL.createObjectURL(blob);
       const sheetImg = $("print-sheet-img");
       if(sheetImg) sheetImg.src = state.printUrl;
@@ -1243,8 +1238,7 @@ function schedulePrintImagePreparation(){
     }catch(e){
       if(generation !== state.printGeneration) return false;
       state.printBlob = null;
-      state.printFile = null;
-      state.printUrl = null;
+          state.printUrl = null;
       state.printStatus = "error";
       updatePrintImageUi();
       setStatus("인쇄용 이미지를 만들지 못했어요. ‘인쇄용 이미지 다시 만들기’ 버튼을 눌러 주세요.","error");
@@ -1281,52 +1275,21 @@ function showPrintOverlay(token){
     ? $("btn-overlay-print") : $("btn-overlay-cancel");
   if(target && target.focus) target.focus({preventScroll:true});
 }
-function openPrintShare(fromOverlay){
+function openPrintDirect(){
   if(state.shooting || !requireComplete()) return;
   if(state.printStatus === "error"){
     retryPrintImage();
     return;
   }
-  if(state.printStatus !== "ready" || !state.printFile){
+  if(state.printStatus !== "ready" || !state.printUrl){
     setStatus("인쇄용 이미지를 만드는 중이에요. 준비되면 출력하기를 눌러 주세요.","error");
     schedulePrintImagePreparation();
     return;
   }
-
   cancelAutoPrintTimerOnly();
   setSteps(3);
-  const file = state.printFile;
-  let canShareFiles = false;
-  try{
-    canShareFiles = !!(navigator.share && navigator.canShare &&
-      navigator.canShare({files:[file]}));
-  }catch(e){ canShareFiles = false; }
-
-  if(!canShareFiles){
-    openPrintWindow();
-    return;
-  }
-  /* 클릭 핸들러 안에서 미리 만든 파일로 곧바로 공유 창을 엽니다. */
-  let sharePromise;
-  try{
-    sharePromise = navigator.share({files:[file], title:"오늘의 네컷"});
-  }catch(e){
-    openPrintWindow();
-    return;
-  }
-  Promise.resolve(sharePromise).then(()=>{
-    hidePrintOverlay();
-    setStatus("공유 창에서 프린트를 눌러 "+printTargetText()+"를 골라 출력해 주세요. 주소·날짜 없이 크게 나옵니다.","ok");
-    announce("프린트 창에서 출력해 주세요.");
-  }).catch((e)=>{
-    if(e && e.name === "AbortError"){
-      /* 사용자가 공유 창을 닫은 것이라 오류로 표시하지 않습니다. */
-      setStatus("출력을 취소했어요. 다시 출력하려면 출력하기를 눌러 주세요.");
-      return;
-    }
-    /* 공유가 실패하면 완성본 페이지를 열지 않고 프린트 창을 바로 엽니다. */
-    openPrintWindow();
-  });
+  /* 프린트 창을 바로 엽니다. */
+  openPrintWindow();
 }
 function cancelAutoPrintTimerOnly(){
   state.autoPrintToken++;
@@ -1343,14 +1306,14 @@ function openPrintWindow(){
   hidePrintOverlay();
   const sheetImg = $("print-sheet-img");
   const doPrint = ()=>{
-    setStatus("프린트 창에서 "+printTargetText()+"를 골라 출력해 주세요. 주소·날짜 없이 크게 나옵니다.","ok");
+    setStatus("프린트 창에서 "+printTargetText()+"를 골라 출력해 주세요.","ok");
     announce("프린트 창을 열었어요.");
     window.print();
   };
   if(sheetImg && sheetImg.getAttribute("src") !== state.printUrl){
     sheetImg.src = state.printUrl;
   }
-  if(sheetImg && !sheetImg.complete){
+  if(sheetImg && !(sheetImg.complete && sheetImg.naturalWidth > 0)){
     let printed = false;
     const once = ()=>{ if(!printed){ printed = true; doPrint(); } };
     sheetImg.addEventListener("load", once, {once:true});
@@ -1422,8 +1385,8 @@ document.querySelectorAll("#print-layouts button").forEach(b=>{
 });
 $("btn-save").addEventListener("click", savePng);
 $("btn-share").addEventListener("click", shareImage);
-$("btn-print").addEventListener("click", ()=>openPrintShare(false));
-$("btn-overlay-print").addEventListener("click", ()=>openPrintShare(true));
+$("btn-print").addEventListener("click", openPrintDirect);
+$("btn-overlay-print").addEventListener("click", openPrintDirect);
 $("btn-overlay-cancel").addEventListener("click", ()=>{
   cancelAutoPrint();
   setStatus("꾸미기를 바꾼 뒤 ‘포토프린터로 출력하기’를 눌러 출력해 주세요.");
