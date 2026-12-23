@@ -219,19 +219,19 @@
     font-size:20px;text-decoration:none;
   }
   .actions .btn.print:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-  .pdf-status{
+  .print-status{
     margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;
     background:#f3efe3;font-size:16px;font-weight:700;color:#4c4a43;text-align:center;
   }
-  .pdf-status.ready{border-color:var(--ok);background:#e7f4ef;color:var(--ok)}
-  .pdf-status.error{border-color:#b3261e;background:#fdecea;color:#b3261e}
-  .pdf-error{
+  .print-status.ready{border-color:var(--ok);background:#e7f4ef;color:var(--ok)}
+  .print-status.error{border-color:#b3261e;background:#fdecea;color:#b3261e}
+  .print-error{
     margin-top:14px;padding:20px;border:3px solid #b3261e;border-radius:16px;
     background:#fdecea;text-align:center;
   }
-  .pdf-error[hidden]{display:none}
-  .pdf-error p{margin:0 0 14px;font-size:19px;font-weight:800;color:#7a1712}
-  .pdf-error .btn{
+  .print-error[hidden]{display:none}
+  .print-error p{margin:0 0 14px;font-size:19px;font-weight:800;color:#7a1712}
+  .print-error .btn{
     width:100%;min-height:72px;background:#b3261e;border-color:#b3261e;
     color:#fff;font-size:21px;
   }
@@ -260,6 +260,20 @@
   .overlay-actions .btn{width:100%;min-height:72px;font-size:22px;border-radius:16px}
   .overlay-actions .btn.cancel{min-height:60px;font-size:18px}
 
+  .print-sheet{display:none}
+  @media print{
+    @page{margin:0}
+    html,body{margin:0;padding:0;background:#fff}
+    body>*:not(.print-sheet){display:none !important}
+    .print-sheet{
+      display:block !important;position:fixed;inset:0;
+      width:100vw;height:100vh;margin:0;padding:0;overflow:hidden;background:#fff;
+    }
+    .print-sheet img{
+      display:block;width:100%;height:100%;object-fit:fill;
+    }
+  }
+
   footer{margin-top:22px;color:var(--muted);font-size:14px;text-align:center}
   .admin-link{display:inline-block;margin-top:10px;padding:8px 14px;color:var(--muted);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
@@ -282,6 +296,7 @@
     .steps .step-text.short{display:inline}
   }
 </style>
+<style id="print-page-style">@page{size:4in 6in;margin:0}</style>
 </head>
 <body data-shape="strip">
 <div class="app">
@@ -388,23 +403,23 @@
       </div>
       <div class="print-guide" id="print-guide"></div>
 
-      <div class="pdf-status" id="pdf-status" role="status" aria-live="polite">
-        네 장을 다 고르면 인쇄용 PDF를 미리 만들어 둬요.
+      <div class="print-status" id="print-status" role="status" aria-live="polite">
+        네 장을 다 고르면 인쇄용 이미지를 미리 만들어 둬요.
       </div>
       <div class="actions">
         <button class="btn" id="btn-save" type="button" disabled>PNG 저장</button>
         <button class="btn" id="btn-share" type="button" disabled>다른 앱으로 공유</button>
         <button class="btn print" id="btn-print" type="button" disabled>포토프린터로 출력하기</button>
       </div>
-      <div class="pdf-error" id="pdf-error" hidden>
-        <p>인쇄용 PDF를 만들지 못했어요.<br>아래 버튼으로 다시 만들어 주세요.</p>
-        <button class="btn" id="btn-retry-pdf" type="button">인쇄용 PDF 다시 만들기</button>
+      <div class="print-error" id="print-error" hidden>
+        <p>인쇄용 이미지를 만들지 못했어요.<br>아래 버튼으로 다시 만들어 주세요.</p>
+        <button class="btn" id="btn-retry-print" type="button">인쇄용 이미지 다시 만들기</button>
       </div>
     </section>
   </main>
 
   <footer>
-    찍은 사진은 서버로 전송되지 않고 이 아이패드 안에서만 처리됩니다. 출력하기를 누르면 PDF 미리보기로 이동하지 않고 공유 창이 열리며, 그 안에서 프린트를 눌러 주소·날짜 없이 크게 출력할 수 있습니다.
+    찍은 사진은 서버로 전송되지 않고 이 아이패드 안에서만 처리됩니다. 출력하기를 누르면 프린트 창이 바로 열립니다. 공유 창이 뜨면 그 안에서 프린트를 눌러 주세요. 주소·날짜 없이 크게 출력됩니다.
     <br><a class="admin-link" href="admin.html">관리자</a>
   </footer>
 </div>
@@ -416,13 +431,15 @@
     <div class="overlay-preview-wrap">
       <canvas id="overlay-preview" width="300" height="900" aria-label="완성한 네컷 미리보기"></canvas>
     </div>
-    <p class="overlay-status" id="overlay-status" role="status" aria-live="polite">인쇄용 PDF를 준비하고 있어요…</p>
+    <p class="overlay-status" id="overlay-status" role="status" aria-live="polite">인쇄용 이미지를 준비하고 있어요…</p>
     <div class="overlay-actions">
       <button class="btn primary" id="btn-overlay-print" type="button" disabled>출력하기</button>
       <button class="btn cancel" id="btn-overlay-cancel" type="button">취소하고 꾸미기</button>
     </div>
   </section>
 </div>
+
+<div class="print-sheet" aria-hidden="true"><img id="print-sheet-img" alt=""></div>
 
 <script>
 "use strict";
@@ -493,8 +510,8 @@ const state = {
   autoPrint:adminSettings.autoPrint, autoPrintTimer:null, autoPrintToken:0,
   timerSec:8, shootToken:0,
   printLayout:"postcard", audioCtx:null,
-  pdfStatus:"idle", pdfBlob:null, pdfFile:null, pdfUrl:null, pdfSignature:null,
-  pdfGeneration:0, pdfPromise:null,
+  printStatus:"idle", printBlob:null, printFile:null, printUrl:null, printSignature:null,
+  printGeneration:0, printPromise:null,
 };
 const filteredCache = new Map();
 
@@ -659,7 +676,7 @@ function setShape(shape){
   });
   renderStrip();
   setPrintLayout(state.printLayout);
-  schedulePrintPdfPreparation();
+  schedulePrintImagePreparation();
 }
 
 /* ================= 단계·진행 표시 ================= */
@@ -771,7 +788,7 @@ function refreshUI(){
   renderStrip(); updateDots(); renderPick();
   const ready = !state.shooting && isComplete();
   ["btn-save","btn-share"].forEach(id=>{ $(id).disabled = !ready; });
-  schedulePrintPdfPreparation();
+  schedulePrintImagePreparation();
   setSteps(isComplete() ? 3 : (state.pool.length >= 4 && !state.shooting) ? 2 : 1);
   updateShootButton();
 }
@@ -955,7 +972,7 @@ async function fileToShot(file){
 async function loadFiles(files){
   const list = Array.from(files).filter(f=>f.type.startsWith("image/")).slice(0,7);
   if(!list.length){ setStatus("사진 파일을 골라 주세요.","error"); return; }
-  cancelAutoPrint(); clearPrintPdf();
+  cancelAutoPrint(); clearPrintImage();
   state.pool = []; state.selected = []; filteredCache.clear();
   let failed = 0;
   for(const file of list){
@@ -1026,35 +1043,38 @@ const PRINT_PAPERS = {
 };
 const PRINT_GUIDES = {
   "strip-postcard":
-    "<strong>엽서 4×6 용지</strong>와 정확히 같은 크기의 인쇄용 PDF를 만들어요. "+
+    "<strong>엽서 4×6 용지</strong>와 정확히 같은 비율의 인쇄용 이미지를 만들어요. "+
     "세로 네컷이 인생네컷 비율로 용지 높이에 꽉 차게 가운데에 들어가고, 좌우 빈 공간은 프레임 색상으로 채워집니다."+
-    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 공유 창이 열립니다. 그 안에서 <strong>프린트</strong>를 눌러 주세요. PDF 미리보기 화면으로 이동하지 않습니다.</li>"+
+    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 프린트 창이 바로 열립니다. 공유 창이 뜨면 그 안에서 <strong>프린트</strong>를 눌러 주세요.</li>"+
     "<li>프린터는 <strong>Canon SELPHY CP1300</strong>, 용지는 <strong>엽서</strong>로 골라 주세요.</li>"+
-    "<li>PDF로 출력하므로 웹 주소·날짜는 나오지 않고, 용지에 꽉 차게 크게 나옵니다.</li></ul>",
+    "<li>이미지로 출력하므로 웹 주소·날짜는 나오지 않고, 용지에 꽉 차게 크게 나옵니다.</li></ul>",
   "strip-a4":
-    "<strong>A4 용지</strong>와 정확히 같은 크기의 인쇄용 PDF를 만들어요. "+
+    "<strong>A4 용지</strong>와 정확히 같은 비율의 인쇄용 이미지를 만들어요. "+
     "세로 네컷이 인생네컷 비율로 용지 높이에 꽉 차게 가운데에 들어가고, 좌우 빈 공간은 프레임 색상으로 채워집니다."+
-    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 공유 창이 열립니다. 그 안에서 <strong>프린트</strong>를 눌러 주세요. PDF 미리보기 화면으로 이동하지 않습니다.</li>"+
+    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 프린트 창이 바로 열립니다. 공유 창이 뜨면 그 안에서 <strong>프린트</strong>를 눌러 주세요.</li>"+
     "<li>프린터와 <strong>A4</strong> 용지를 골라 주세요.</li>"+
-    "<li>PDF로 출력하므로 웹 주소·날짜는 나오지 않고, 용지에 꽉 차게 크게 나옵니다.</li></ul>",
+    "<li>이미지로 출력하므로 웹 주소·날짜는 나오지 않고, 용지에 꽉 차게 크게 나옵니다.</li></ul>",
   "grid-postcard":
-    "<strong>엽서 4×6 용지</strong>와 정확히 같은 크기의 인쇄용 PDF를 만들어요. 2×2 네컷이 용지 전체에 꽉 차게 들어갑니다."+
-    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 공유 창이 열립니다. 그 안에서 <strong>프린트</strong>를 눌러 주세요. PDF 미리보기 화면으로 이동하지 않습니다.</li>"+
+    "<strong>엽서 4×6 용지</strong>와 정확히 같은 비율의 인쇄용 이미지를 만들어요. 2×2 네컷이 용지 전체에 꽉 차게 들어갑니다."+
+    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 프린트 창이 바로 열립니다. 공유 창이 뜨면 그 안에서 <strong>프린트</strong>를 눌러 주세요.</li>"+
     "<li>프린터는 <strong>Canon SELPHY CP1300</strong>, 용지는 <strong>엽서</strong>로 골라 주세요.</li>"+
-    "<li>PDF로 출력하므로 웹 주소·날짜는 나오지 않고, 용지에 꽉 차게 크게 나옵니다.</li></ul>",
+    "<li>이미지로 출력하므로 웹 주소·날짜는 나오지 않고, 용지에 꽉 차게 크게 나옵니다.</li></ul>",
   "grid-a4":
-    "<strong>A4 용지</strong>와 정확히 같은 크기의 인쇄용 PDF를 만들어요. 2×2 네컷이 용지 높이에 꽉 차게 가운데에 들어가고, 좌우 빈 공간은 프레임 색상으로 채워집니다."+
-    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 공유 창이 열립니다. 그 안에서 <strong>프린트</strong>를 눌러 주세요. PDF 미리보기 화면으로 이동하지 않습니다.</li>"+
+    "<strong>A4 용지</strong>와 정확히 같은 비율의 인쇄용 이미지를 만들어요. 2×2 네컷이 용지 높이에 꽉 차게 가운데에 들어가고, 좌우 빈 공간은 프레임 색상으로 채워집니다."+
+    "<ul><li>네 장을 고르면 출력 안내가 뜨고, <strong>출력하기</strong>를 누르면 프린트 창이 바로 열립니다. 공유 창이 뜨면 그 안에서 <strong>프린트</strong>를 눌러 주세요.</li>"+
     "<li>프린터와 <strong>A4</strong> 용지를 골라 주세요.</li>"+
-    "<li>PDF로 출력하므로 웹 주소·날짜는 나오지 않고, 용지에 꽉 차게 크게 나옵니다.</li></ul>",
+    "<li>이미지로 출력하므로 웹 주소·날짜는 나오지 않고, 용지에 꽉 차게 크게 나옵니다.</li></ul>",
 };
 function setPrintLayout(layout){
   state.printLayout = layout;
+  const pageStyle = $("print-page-style");
+  if(pageStyle) pageStyle.textContent =
+    layout === "a4" ? "@page{size:A4;margin:0}" : "@page{size:4in 6in;margin:0}";
   $("print-guide").innerHTML = PRINT_GUIDES[state.shape+"-"+layout];
   document.querySelectorAll("#print-layouts button").forEach(b=>{
     b.setAttribute("aria-pressed", String(b.dataset.layout===layout));
   });
-  schedulePrintPdfPreparation();
+  schedulePrintImagePreparation();
 }
 
 /* 완성본을 용지와 같은 비율의 캔버스에 합성합니다.
@@ -1077,74 +1097,22 @@ function composePrintCanvas(){
   ctx.drawImage(stripCanvas, drawX, 0, drawW, drawH);
   return canvas;
 }
-function canvasToJpegBytes(canvas){
+function canvasToPngBlob(canvas){
   return new Promise((resolve, reject)=>{
-    canvas.toBlob(async (blob)=>{
-      if(!blob){ reject(new Error("JPEG 생성 실패")); return; }
-      try{ resolve(new Uint8Array(await blob.arrayBuffer())); }
-      catch(e){ reject(e); }
-    }, "image/jpeg", 0.92);
+    canvas.toBlob((blob)=>{
+      if(!blob){ reject(new Error("PNG 생성 실패")); return; }
+      resolve(blob);
+    }, "image/png");
   });
 }
-/* JPEG를 그대로 임베드하는 최소 PDF 생성기.
-   이미지가 MediaBox 전체를 채우므로 용지 크기와 정확히 맞습니다. */
-function buildPdfFromJpeg(jpegBytes, imageW, imageH, pageW, pageH){
-  const encoder = new TextEncoder();
-  const chunks = [];
-  const offsets = [0];
-  let length = 0;
-  const push = (chunk)=>{
-    const bytes = typeof chunk === "string" ? encoder.encode(chunk) : chunk;
-    chunks.push(bytes);
-    length += bytes.length;
-  };
-  const beginObject = (num)=>{
-    offsets[num] = length;
-    push(num+" 0 obj\n");
-  };
-
-  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
-  beginObject(1);
-  push("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-  beginObject(2);
-  push("<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-  beginObject(3);
-  push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pageW+" "+pageH+"] "+
-       "/Resources << /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n");
-  const content = "q\n"+pageW+" 0 0 "+pageH+" 0 0 cm\n/Im1 Do\nQ\n";
-  beginObject(4);
-  push("<< /Length "+encoder.encode(content).length+" >>\nstream\n"+content+"endstream\nendobj\n");
-  beginObject(5);
-  push("<< /Type /XObject /Subtype /Image /Width "+imageW+" /Height "+imageH+
-       " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+
-       jpegBytes.length+" >>\nstream\n");
-  push(jpegBytes);
-  push("\nendstream\nendobj\n");
-
-  const xrefOffset = length;
-  push("xref\n0 6\n0000000000 65535 f \n");
-  for(let num=1; num<=5; num++)
-    push(String(offsets[num]).padStart(10,"0")+" 00000 n \n");
-  push("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xrefOffset+"\n%%EOF\n");
-
-  const pdf = new Uint8Array(length);
-  let pos = 0;
-  chunks.forEach(chunk=>{ pdf.set(chunk, pos); pos += chunk.length; });
-  return pdf;
+async function makePrintImageBlob(){
+  return canvasToPngBlob(composePrintCanvas());
 }
-async function makePrintPdfBlob(){
-  const paper = PRINT_PAPERS[state.printLayout];
-  const canvas = composePrintCanvas();
-  const jpegBytes = await canvasToJpegBytes(canvas);
-  const pdfBytes = buildPdfFromJpeg(
-    jpegBytes, canvas.width, canvas.height, paper.pageW, paper.pageH);
-  return new Blob([pdfBytes], {type:"application/pdf"});
-}
-/* 인쇄용 PDF를 미리 만들어 두고, 출력하기를 누르면 PDF 미리보기로
-   이동하지 않고 아이패드 공유 창을 엽니다. 공유 창에서 프린트를
-   누르면 바로 인쇄 창이 뜨고, PDF라 주소·날짜 없이 크게 나옵니다.
-   공유를 쓸 수 없는 기기에서만 같은 탭에서 PDF를 여는 대체 경로를 씁니다. */
-function printPdfSignature(){
+/* 인쇄용 PNG 이미지를 미리 만들어 두고, 출력하기를 누르면
+   1순위로 이미지 파일 공유 창을 열어 그 안에서 프린트를 고르게 합니다.
+   공유를 쓸 수 없거나 실패하면 완성본 페이지를 열지 않고
+   window.print()로 프린트 창을 바로 엽니다. */
+function printImageSignature(){
   return JSON.stringify([
     state.selected.map(idx => state.pool[idx] ? state.pool[idx].id : null),
     state.shape, state.frame.id, state.filter, state.showDate,
@@ -1170,33 +1138,33 @@ function updateOverlayPreview(){
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(stripCanvas, 0, 0, preview.width, preview.height);
 }
-function updatePrintPdfUi(){
+function updatePrintImageUi(){
   const button = $("btn-print");
-  const status = $("pdf-status");
-  const error = $("pdf-error");
+  const status = $("print-status");
+  const error = $("print-error");
   const ready = !state.shooting && isComplete() &&
-    state.pdfStatus === "ready" && !!state.pdfFile;
+    state.printStatus === "ready" && !!state.printFile;
 
   button.disabled = !ready;
-  button.textContent = state.pdfStatus === "generating" && isComplete()
-    ? "인쇄용 PDF 만드는 중…"
-    : state.pdfStatus === "error" && isComplete()
-      ? "인쇄용 PDF를 만들지 못했어요"
+  button.textContent = state.printStatus === "generating" && isComplete()
+    ? "인쇄용 이미지 만드는 중…"
+    : state.printStatus === "error" && isComplete()
+      ? "인쇄용 이미지를 만들지 못했어요"
       : "포토프린터로 출력하기";
 
-  status.className = "pdf-status" +
-    (ready ? " ready" : state.pdfStatus === "error" && isComplete() ? " error" : "");
+  status.className = "print-status" +
+    (ready ? " ready" : state.printStatus === "error" && isComplete() ? " error" : "");
   status.textContent = ready
-    ? "출력 준비가 됐어요. 출력 버튼을 누르면 공유 창이 열립니다. 그 안에서 프린트를 눌러 "+printTargetText()+"를 골라 출력해 주세요. PDF 미리보기로 이동하지 않고, 주소·날짜 없이 크게 나옵니다."
-    : state.pdfStatus === "generating" && isComplete()
-      ? "인쇄용 PDF를 만드는 중이에요. 잠시만 기다려 주세요…"
-      : state.pdfStatus === "error" && isComplete()
-        ? "인쇄용 PDF를 만들지 못했어요. 아래 큰 버튼으로 다시 만들어 주세요."
-        : "네 장을 다 고르면 인쇄용 PDF를 미리 만들어 둬요.";
+    ? "출력 준비가 됐어요. 출력 버튼을 누르면 프린트 창이 바로 열립니다. 공유 창이 뜨면 그 안에서 프린트를 눌러 "+printTargetText()+"를 골라 출력해 주세요. 주소·날짜 없이 크게 나옵니다."
+    : state.printStatus === "generating" && isComplete()
+      ? "인쇄용 이미지를 만드는 중이에요. 잠시만 기다려 주세요…"
+      : state.printStatus === "error" && isComplete()
+        ? "인쇄용 이미지를 만들지 못했어요. 아래 큰 버튼으로 다시 만들어 주세요."
+        : "네 장을 다 고르면 인쇄용 이미지를 미리 만들어 둬요.";
 
-  error.hidden = !(state.pdfStatus === "error" && !state.shooting && isComplete());
-  $("btn-retry-pdf").disabled =
-    state.shooting || !isComplete() || state.pdfStatus === "generating";
+  error.hidden = !(state.printStatus === "error" && !state.shooting && isComplete());
+  $("btn-retry-print").disabled =
+    state.shooting || !isComplete() || state.printStatus === "generating";
 
   const overlayButton = $("btn-overlay-print");
   const overlayStatus = $("overlay-status");
@@ -1206,90 +1174,94 @@ function updatePrintPdfUi(){
       overlayButton.textContent = "출력하기";
       overlayStatus.className = "overlay-status";
       overlayStatus.textContent =
-        "출력하기를 누르면 공유 창이 열려요. 프린트를 눌러 "+printTargetText()+"를 골라 주세요.";
-    }else if(state.pdfStatus === "error" && isComplete()){
+        "출력하기를 누르면 프린트 창이 바로 열려요. 공유 창이 뜨면 프린트를 눌러 "+printTargetText()+"를 골라 주세요.";
+    }else if(state.printStatus === "error" && isComplete()){
       overlayButton.disabled = false;
-      overlayButton.textContent = "인쇄용 PDF 다시 만들기";
+      overlayButton.textContent = "인쇄용 이미지 다시 만들기";
       overlayStatus.className = "overlay-status error";
-      overlayStatus.textContent = "인쇄용 PDF를 만들지 못했어요. 다시 만들기 버튼을 눌러 주세요.";
+      overlayStatus.textContent = "인쇄용 이미지를 만들지 못했어요. 다시 만들기 버튼을 눌러 주세요.";
     }else{
       overlayButton.disabled = true;
       overlayButton.textContent = "출력하기";
       overlayStatus.className = "overlay-status";
-      overlayStatus.textContent = "인쇄용 PDF를 준비하고 있어요…";
+      overlayStatus.textContent = "인쇄용 이미지를 준비하고 있어요…";
     }
   }
   updateOverlayPreview();
 }
-function clearPrintPdf(){
-  state.pdfGeneration++;
-  if(state.pdfUrl) URL.revokeObjectURL(state.pdfUrl);
-  state.pdfBlob = null;
-  state.pdfFile = null;
-  state.pdfUrl = null;
-  state.pdfSignature = null;
-  state.pdfPromise = null;
-  state.pdfStatus = "idle";
-  updatePrintPdfUi();
+function clearPrintImage(){
+  state.printGeneration++;
+  if(state.printUrl) URL.revokeObjectURL(state.printUrl);
+  const sheetImg = $("print-sheet-img");
+  if(sheetImg) sheetImg.removeAttribute("src");
+  state.printBlob = null;
+  state.printFile = null;
+  state.printUrl = null;
+  state.printSignature = null;
+  state.printPromise = null;
+  state.printStatus = "idle";
+  updatePrintImageUi();
 }
-function schedulePrintPdfPreparation(){
+function schedulePrintImagePreparation(){
   if(state.shooting || !isComplete()){
-    if(state.pdfStatus !== "idle" || state.pdfUrl || state.pdfBlob || state.pdfPromise)
-      clearPrintPdf();
+    if(state.printStatus !== "idle" || state.printUrl || state.printBlob || state.printPromise)
+      clearPrintImage();
     else
-      updatePrintPdfUi();
+      updatePrintImageUi();
     return Promise.resolve(false);
   }
 
-  const signature = printPdfSignature();
-  if(signature === state.pdfSignature &&
-     (state.pdfStatus === "ready" || state.pdfStatus === "generating")){
-    updatePrintPdfUi();
-    return state.pdfPromise || Promise.resolve(state.pdfStatus === "ready");
+  const signature = printImageSignature();
+  if(signature === state.printSignature &&
+     (state.printStatus === "ready" || state.printStatus === "generating")){
+    updatePrintImageUi();
+    return state.printPromise || Promise.resolve(state.printStatus === "ready");
   }
 
-  const generation = ++state.pdfGeneration;
-  if(state.pdfUrl) URL.revokeObjectURL(state.pdfUrl);
-  state.pdfBlob = null;
-  state.pdfFile = null;
-  state.pdfUrl = null;
-  state.pdfSignature = signature;
-  state.pdfStatus = "generating";
-  updatePrintPdfUi();
+  const generation = ++state.printGeneration;
+  if(state.printUrl) URL.revokeObjectURL(state.printUrl);
+  state.printBlob = null;
+  state.printFile = null;
+  state.printUrl = null;
+  state.printSignature = signature;
+  state.printStatus = "generating";
+  updatePrintImageUi();
 
-  state.pdfPromise = (async ()=>{
+  state.printPromise = (async ()=>{
     try{
-      const blob = await makePrintPdfBlob();
-      if(generation !== state.pdfGeneration) return false;
-      state.pdfBlob = blob;
-      state.pdfFile = new File([blob], "오늘의네컷.pdf", {type:"application/pdf"});
-      state.pdfUrl = URL.createObjectURL(blob);
-      state.pdfStatus = "ready";
+      const blob = await makePrintImageBlob();
+      if(generation !== state.printGeneration) return false;
+      state.printBlob = blob;
+      state.printFile = new File([blob], "오늘의네컷-인쇄용.png", {type:"image/png"});
+      state.printUrl = URL.createObjectURL(blob);
+      const sheetImg = $("print-sheet-img");
+      if(sheetImg) sheetImg.src = state.printUrl;
+      state.printStatus = "ready";
       setSteps(3);
-      updatePrintPdfUi();
+      updatePrintImageUi();
       return true;
     }catch(e){
-      if(generation !== state.pdfGeneration) return false;
-      state.pdfBlob = null;
-      state.pdfFile = null;
-      state.pdfUrl = null;
-      state.pdfStatus = "error";
-      updatePrintPdfUi();
-      setStatus("인쇄용 PDF를 만들지 못했어요. ‘인쇄용 PDF 다시 만들기’ 버튼을 눌러 주세요.","error");
-      announce("인쇄용 PDF를 만들지 못했어요. 다시 만들기 버튼을 눌러 주세요.");
+      if(generation !== state.printGeneration) return false;
+      state.printBlob = null;
+      state.printFile = null;
+      state.printUrl = null;
+      state.printStatus = "error";
+      updatePrintImageUi();
+      setStatus("인쇄용 이미지를 만들지 못했어요. ‘인쇄용 이미지 다시 만들기’ 버튼을 눌러 주세요.","error");
+      announce("인쇄용 이미지를 만들지 못했어요. 다시 만들기 버튼을 눌러 주세요.");
       if($("print-overlay").hidden){
-        const error = $("pdf-error");
+        const error = $("print-error");
         if(error.scrollIntoView) error.scrollIntoView({behavior:"smooth", block:"center"});
       }
       return false;
     }
   })();
-  return state.pdfPromise;
+  return state.printPromise;
 }
-function retryPrintPdf(){
+function retryPrintImage(){
   if(state.shooting || !isComplete()) return;
-  state.pdfSignature = null;
-  schedulePrintPdfPreparation();
+  state.printSignature = null;
+  schedulePrintImagePreparation();
 }
 function hidePrintOverlay(){
   const overlay = $("print-overlay");
@@ -1298,56 +1270,63 @@ function hidePrintOverlay(){
 function showPrintOverlay(token){
   if(token !== state.autoPrintToken || !state.autoPrint ||
      state.shooting || !isComplete()) return;
-  schedulePrintPdfPreparation();
+  schedulePrintImagePreparation();
   const overlay = $("print-overlay");
   overlay.hidden = false;
-  updatePrintPdfUi();
+  updatePrintImageUi();
   setSteps(3);
   setStatus("네 장을 다 골랐어요. 출력 안내에서 ‘출력하기’를 눌러 주세요.","ok");
   announce("네컷이 완성됐어요. 출력하기를 누르면 프린트 창이 열립니다.");
-  const target = state.pdfStatus === "ready" || state.pdfStatus === "error"
+  const target = state.printStatus === "ready" || state.printStatus === "error"
     ? $("btn-overlay-print") : $("btn-overlay-cancel");
   if(target && target.focus) target.focus({preventScroll:true});
 }
-async function openPrintShare(fromOverlay){
+function openPrintShare(fromOverlay){
   if(state.shooting || !requireComplete()) return;
-  if(state.pdfStatus === "error"){
-    retryPrintPdf();
+  if(state.printStatus === "error"){
+    retryPrintImage();
     return;
   }
-  if(state.pdfStatus !== "ready" || !state.pdfFile){
-    setStatus("인쇄용 PDF를 만드는 중이에요. 준비되면 출력하기를 눌러 주세요.","error");
-    schedulePrintPdfPreparation();
+  if(state.printStatus !== "ready" || !state.printFile){
+    setStatus("인쇄용 이미지를 만드는 중이에요. 준비되면 출력하기를 눌러 주세요.","error");
+    schedulePrintImagePreparation();
     return;
   }
 
   cancelAutoPrintTimerOnly();
   setSteps(3);
-  const file = state.pdfFile;
+  const file = state.printFile;
   let canShareFiles = false;
   try{
     canShareFiles = !!(navigator.share && navigator.canShare &&
       navigator.canShare({files:[file]}));
   }catch(e){ canShareFiles = false; }
 
-  if(canShareFiles){
-    try{
-      await navigator.share({files:[file], title:"오늘의 네컷"});
-      hidePrintOverlay();
-      setStatus("공유 창에서 프린트를 눌러 "+printTargetText()+"를 골라 출력해 주세요. 주소·날짜 없이 크게 나옵니다.","ok");
-      announce("프린트 창에서 출력해 주세요.");
-    }catch(e){
-      if(e && e.name === "AbortError"){
-        /* 사용자가 공유 창을 닫은 것이라 오류로 표시하지 않습니다. */
-        setStatus("출력을 취소했어요. 다시 출력하려면 출력하기를 눌러 주세요.");
-        return;
-      }
-      /* 공유가 실패하면 같은 탭에서 PDF를 여는 대체 경로로 넘어갑니다. */
-      openPrintPdfFallback();
-    }
+  if(!canShareFiles){
+    openPrintWindow();
     return;
   }
-  openPrintPdfFallback();
+  /* 클릭 핸들러 안에서 미리 만든 파일로 곧바로 공유 창을 엽니다. */
+  let sharePromise;
+  try{
+    sharePromise = navigator.share({files:[file], title:"오늘의 네컷"});
+  }catch(e){
+    openPrintWindow();
+    return;
+  }
+  Promise.resolve(sharePromise).then(()=>{
+    hidePrintOverlay();
+    setStatus("공유 창에서 프린트를 눌러 "+printTargetText()+"를 골라 출력해 주세요. 주소·날짜 없이 크게 나옵니다.","ok");
+    announce("프린트 창에서 출력해 주세요.");
+  }).catch((e)=>{
+    if(e && e.name === "AbortError"){
+      /* 사용자가 공유 창을 닫은 것이라 오류로 표시하지 않습니다. */
+      setStatus("출력을 취소했어요. 다시 출력하려면 출력하기를 눌러 주세요.");
+      return;
+    }
+    /* 공유가 실패하면 완성본 페이지를 열지 않고 프린트 창을 바로 엽니다. */
+    openPrintWindow();
+  });
 }
 function cancelAutoPrintTimerOnly(){
   state.autoPrintToken++;
@@ -1356,15 +1335,30 @@ function cancelAutoPrintTimerOnly(){
     state.autoPrintTimer = null;
   }
 }
-function openPrintPdfFallback(){
-  if(!state.pdfUrl){
-    setStatus("인쇄용 PDF를 만들지 못했어요. ‘인쇄용 PDF 다시 만들기’ 버튼을 눌러 주세요.","error");
+function openPrintWindow(){
+  if(!state.printUrl){
+    setStatus("인쇄용 이미지를 만들지 못했어요. ‘인쇄용 이미지 다시 만들기’ 버튼을 눌러 주세요.","error");
     return;
   }
   hidePrintOverlay();
-  setStatus("이 기기에서는 공유 창으로 바로 출력할 수 없어 인쇄용 PDF를 엽니다. PDF에서 공유 버튼 → 프린트를 눌러 "+printTargetText()+"를 골라 출력해 주세요.","ok");
-  announce("인쇄용 PDF를 엽니다.");
-  window.location.href = state.pdfUrl;
+  const sheetImg = $("print-sheet-img");
+  const doPrint = ()=>{
+    setStatus("프린트 창에서 "+printTargetText()+"를 골라 출력해 주세요. 주소·날짜 없이 크게 나옵니다.","ok");
+    announce("프린트 창을 열었어요.");
+    window.print();
+  };
+  if(sheetImg && sheetImg.getAttribute("src") !== state.printUrl){
+    sheetImg.src = state.printUrl;
+  }
+  if(sheetImg && !sheetImg.complete){
+    let printed = false;
+    const once = ()=>{ if(!printed){ printed = true; doPrint(); } };
+    sheetImg.addEventListener("load", once, {once:true});
+    sheetImg.addEventListener("error", once, {once:true});
+    setTimeout(once, 1200);
+    return;
+  }
+  doPrint();
 }
 
 /* ================= 버튼 연결 ================= */
@@ -1411,7 +1405,7 @@ $("btn-date").addEventListener("click", ()=>{
   state.showDate = !state.showDate;
   $("btn-date").setAttribute("aria-pressed", String(state.showDate));
   renderStrip();
-  schedulePrintPdfPreparation();
+  schedulePrintImagePreparation();
 });
 document.querySelectorAll("#filters button").forEach(b=>{
   b.addEventListener("click", ()=>{
@@ -1420,7 +1414,7 @@ document.querySelectorAll("#filters button").forEach(b=>{
       x.setAttribute("aria-pressed", String(x===b)));
     video.style.filter = FILTER_CSS[state.filter];
     renderStrip();
-    schedulePrintPdfPreparation();
+    schedulePrintImagePreparation();
   });
 });
 document.querySelectorAll("#print-layouts button").forEach(b=>{
@@ -1439,7 +1433,7 @@ document.addEventListener("keydown", (event)=>{
   if(event.key === "Escape" && !$("print-overlay").hidden)
     $("btn-overlay-cancel").click();
 });
-$("btn-retry-pdf").addEventListener("click", retryPrintPdf);
+$("btn-retry-print").addEventListener("click", retryPrintImage);
 
 /* 프레임 색상 버튼 */
 FRAMES.forEach((f, idx)=>{
@@ -1455,7 +1449,7 @@ FRAMES.forEach((f, idx)=>{
     document.querySelectorAll(".swatch").forEach(s=>s.setAttribute("aria-pressed","false"));
     btn.setAttribute("aria-pressed","true");
     renderStrip();
-    schedulePrintPdfPreparation();
+    schedulePrintImagePreparation();
   });
   const label = document.createElement("div");
   label.className = "swatch-label"; label.textContent = f.name;
@@ -1472,7 +1466,7 @@ window.addEventListener("storage", (event)=>{
   state.autoPrint = settings.autoPrint;
   if(!state.autoPrint) cancelAutoPrint();
   renderStrip();
-  schedulePrintPdfPreparation();
+  schedulePrintImagePreparation();
 });
 
 /* ================= 시작 ================= */
