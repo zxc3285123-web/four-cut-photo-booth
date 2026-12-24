@@ -79,6 +79,10 @@
 
   .lock-panel{max-width:520px;margin:8vh auto 0}
   .lock-panel .note{margin-bottom:18px}
+  .field{margin-bottom:14px}
+  .field .field-label{margin-bottom:8px}
+  .password-section{margin-top:28px;border-top:1px solid var(--line);padding-top:4px}
+  .password-section .note{margin-bottom:16px}
 
   .font-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
   .font-btn{
@@ -143,13 +147,39 @@
     <p class="subtitle">아래 문구와 글꼴, 글씨 크기, 자동 출력을 설정합니다.</p>
   </header>
 
-  <section class="panel lock-panel" id="lock-panel" aria-labelledby="lock-title">
+  <section class="panel lock-panel" id="setup-panel" aria-labelledby="setup-title" hidden>
+    <h2 id="setup-title">관리자 비밀번호 설정</h2>
+    <p class="note">이 브라우저에서 처음 관리자 페이지를 여셨네요. 이 브라우저에서만 쓸
+      관리자 비밀번호를 정해 주세요. 다른 기기나 다른 브라우저에서는 그곳에서 따로
+      비밀번호를 설정하게 됩니다. 기존에 쓰던 공통 비밀번호는 더 이상 사용할 수 없어요.</p>
+    <form id="setup-form">
+      <div class="field">
+        <label class="field-label" for="setup-password">새 비밀번호 (4자 이상)</label>
+        <input class="password-input" id="setup-password" type="password"
+               autocomplete="new-password" aria-describedby="setup-status">
+      </div>
+      <div class="field">
+        <label class="field-label" for="setup-password-confirm">새 비밀번호 확인</label>
+        <input class="password-input" id="setup-password-confirm" type="password"
+               autocomplete="new-password" aria-describedby="setup-status">
+      </div>
+      <button class="btn primary big" type="submit">비밀번호 설정하고 열기</button>
+      <p class="status" id="setup-status" role="status" aria-live="polite"></p>
+    </form>
+    <div class="sub-actions">
+      <a class="btn" href="index.html">웹앱으로 돌아가기</a>
+    </div>
+  </section>
+
+  <section class="panel lock-panel" id="lock-panel" aria-labelledby="lock-title" hidden>
     <h2 id="lock-title">비밀번호 입력</h2>
-    <p class="note">관리자 설정을 열려면 비밀번호를 입력해 주세요.</p>
+    <p class="note">이 브라우저에서 설정한 관리자 비밀번호를 입력해 주세요.
+      비밀번호를 잊었다면 이 브라우저의 사이트 데이터를 삭제하면 비밀번호와 설정이
+      함께 초기화되고, 다시 비밀번호를 설정할 수 있어요.</p>
     <form id="lock-form">
       <label class="field-label" for="password">비밀번호</label>
-      <input class="password-input" id="password" type="password" inputmode="numeric"
-             pattern="[0-9]*" autocomplete="current-password" aria-describedby="lock-status">
+      <input class="password-input" id="password" type="password"
+             autocomplete="current-password" aria-describedby="lock-status">
       <button class="btn primary big" type="submit">설정 열기</button>
       <p class="status" id="lock-status" role="status" aria-live="polite"></p>
     </form>
@@ -160,7 +190,7 @@
 
   <main class="panel" id="settings-panel" aria-labelledby="settings-title" hidden>
     <h2 id="settings-title">문구 설정</h2>
-    <p class="note">저장한 설정은 이 아이패드의 웹앱에 반영됩니다.</p>
+    <p class="note">저장한 설정은 이 브라우저의 웹앱에 반영됩니다. 다른 기기·브라우저의 설정과는 따로 관리돼요.</p>
 
     <h3><label for="caption">아래 문구</label></h3>
     <input class="text-input" id="caption" type="text" maxlength="20"
@@ -203,6 +233,32 @@
       <a class="btn" href="index.html">웹앱으로 돌아가기</a>
       <button class="btn" id="btn-lock" type="button">잠그기</button>
     </div>
+
+    <section class="password-section" aria-labelledby="password-change-title">
+      <h3 id="password-change-title">관리자 비밀번호 변경</h3>
+      <p class="note">이 브라우저에서 쓰는 비밀번호만 바뀝니다. 비밀번호를 잊으면
+        이 브라우저의 사이트 데이터를 삭제해야 하며, 그때 문구·글꼴 등 설정도 함께
+        초기화됩니다.</p>
+      <form id="password-change-form">
+        <div class="field">
+          <label class="field-label" for="current-password">현재 비밀번호</label>
+          <input class="password-input" id="current-password" type="password"
+                 autocomplete="current-password" aria-describedby="password-change-status">
+        </div>
+        <div class="field">
+          <label class="field-label" for="new-password">새 비밀번호 (4자 이상)</label>
+          <input class="password-input" id="new-password" type="password"
+                 autocomplete="new-password" aria-describedby="password-change-status">
+        </div>
+        <div class="field">
+          <label class="field-label" for="new-password-confirm">새 비밀번호 확인</label>
+          <input class="password-input" id="new-password-confirm" type="password"
+                 autocomplete="new-password" aria-describedby="password-change-status">
+        </div>
+        <button class="btn big" type="submit">비밀번호 변경</button>
+        <p class="status" id="password-change-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
   </main>
 
   <footer>설정은 이 기기의 브라우저에만 저장됩니다.</footer>
@@ -212,7 +268,7 @@
 "use strict";
 const ADMIN_SETTINGS_KEY = "todayFourCutAdminSettings.v1";
 const ADMIN_SESSION_KEY = "todayFourCutAdminUnlocked.v1";
-const ADMIN_PASSWORD_HASH = "0af84f2b879deae6c0f469146bce5f565ab510edd198b51e146d15ea8a1d9e47";
+const ADMIN_PASSWORD_KEY = "todayFourCutAdminPasswordHash.v1";
 const DEFAULT_SETTINGS = { caption:"오늘의 우리", fontId:"gothic", captionSizePercent:100, autoPrint:true };
 const FONTS = [
   { id:"gothic",   name:"기본 고딕", weight:700, dateWeight:500,
@@ -307,13 +363,32 @@ function applySettings(settings){
   });
   updatePreview();
 }
+function storedPasswordHash(){
+  try{
+    const hash = localStorage.getItem(ADMIN_PASSWORD_KEY);
+    return /^[0-9a-f]{64}$/.test(hash || "") ? hash : null;
+  }catch(e){
+    return null;
+  }
+}
 function showSettings(){
+  $("setup-panel").hidden = true;
   $("lock-panel").hidden = true;
   $("settings-panel").hidden = false;
   applySettings(loadSettings());
 }
+function showSetup(){
+  $("settings-panel").hidden = true;
+  $("lock-panel").hidden = true;
+  $("setup-panel").hidden = false;
+  $("setup-password").value = "";
+  $("setup-password-confirm").value = "";
+  setStatus("setup-status", "");
+  $("setup-password").focus();
+}
 function showLock(){
   $("settings-panel").hidden = true;
+  $("setup-panel").hidden = true;
   $("lock-panel").hidden = false;
   $("password").value = "";
   setStatus("lock-status", "");
@@ -353,15 +428,47 @@ FONTS.forEach(font=>{
   $("font-options").appendChild(btn);
 });
 
+function cryptoReady(statusId){
+  if(window.crypto && crypto.subtle) return true;
+  setStatus(statusId, "보안 연결(HTTPS)에서만 관리자 페이지를 열 수 있어요.", "error");
+  return false;
+}
+function validateNewPassword(password, confirm, statusId){
+  if(password.length < 4){
+    setStatus(statusId, "비밀번호는 4자 이상으로 정해 주세요.", "error");
+    return false;
+  }
+  if(password !== confirm){
+    setStatus(statusId, "새 비밀번호와 확인 입력이 서로 달라요.", "error");
+    return false;
+  }
+  return true;
+}
+$("setup-form").addEventListener("submit", async (event)=>{
+  event.preventDefault();
+  if(!cryptoReady("setup-status")) return;
+  const password = $("setup-password").value;
+  if(!validateNewPassword(password, $("setup-password-confirm").value, "setup-status")) return;
+  try{
+    localStorage.setItem(ADMIN_PASSWORD_KEY, await sha256Hex(password));
+    sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+    showSettings();
+    setStatus("settings-status", "이 브라우저의 관리자 비밀번호를 설정했어요.", "ok");
+  }catch(e){
+    setStatus("setup-status", "비밀번호를 저장하지 못했어요. 브라우저 저장 공간 설정을 확인해 주세요.", "error");
+  }
+});
 $("lock-form").addEventListener("submit", async (event)=>{
   event.preventDefault();
-  if(!window.crypto || !crypto.subtle){
-    setStatus("lock-status", "보안 연결(HTTPS)에서만 관리자 페이지를 열 수 있어요.", "error");
+  if(!cryptoReady("lock-status")) return;
+  const stored = storedPasswordHash();
+  if(!stored){
+    showSetup();
     return;
   }
   try{
     const hash = await sha256Hex($("password").value);
-    if(hash === ADMIN_PASSWORD_HASH){
+    if(hash === stored){
       sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
       $("password").value = "";
       setStatus("lock-status", "");
@@ -372,6 +479,27 @@ $("lock-form").addEventListener("submit", async (event)=>{
     }
   }catch(e){
     setStatus("lock-status", "비밀번호를 확인하지 못했어요. 다시 시도해 주세요.", "error");
+  }
+});
+$("password-change-form").addEventListener("submit", async (event)=>{
+  event.preventDefault();
+  if(!cryptoReady("password-change-status")) return;
+  const stored = storedPasswordHash();
+  const next = $("new-password").value;
+  if(!validateNewPassword(next, $("new-password-confirm").value, "password-change-status")) return;
+  try{
+    if(!stored || await sha256Hex($("current-password").value) !== stored){
+      setStatus("password-change-status", "현재 비밀번호가 맞지 않아요.", "error");
+      $("current-password").select();
+      return;
+    }
+    localStorage.setItem(ADMIN_PASSWORD_KEY, await sha256Hex(next));
+    $("current-password").value = "";
+    $("new-password").value = "";
+    $("new-password-confirm").value = "";
+    setStatus("password-change-status", "이 브라우저의 관리자 비밀번호를 바꿨어요.", "ok");
+  }catch(e){
+    setStatus("password-change-status", "비밀번호를 바꾸지 못했어요. 다시 시도해 주세요.", "error");
   }
 });
 $("caption").addEventListener("input", ()=>{
@@ -413,7 +541,10 @@ $("btn-lock").addEventListener("click", ()=>{
   showLock();
 });
 
-if(sessionStorage.getItem(ADMIN_SESSION_KEY) === "1"){
+if(!storedPasswordHash()){
+  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  showSetup();
+}else if(sessionStorage.getItem(ADMIN_SESSION_KEY) === "1"){
   showSettings();
 }else{
   showLock();
